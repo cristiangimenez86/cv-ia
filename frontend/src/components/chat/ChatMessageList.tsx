@@ -30,10 +30,14 @@ export function ChatMessageList({
   const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
+  // A spoken turn grows after it is added; typed messages arrive complete.
+  const latest = messages[messages.length - 1];
+  const voiceLength = latest?.voice ? latest.content.length : 0;
+
   /* Auto-scroll to bottom on new messages or loading state change */
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, isLoading]);
+  }, [messages.length, voiceLength, isLoading]);
 
   useEffect(() => {
     if (mobileViewportHeight === undefined) return;
@@ -59,7 +63,7 @@ export function ChatMessageList({
                 : "border border-border bg-surface-2 text-foreground"
             }`}
           >
-            {msg.role === "user" ? (
+            {msg.role === "user" || msg.voice ? (
               msg.content
             ) : (
               <ChatAssistantMarkdown

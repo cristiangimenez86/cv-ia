@@ -8,6 +8,8 @@ export interface ChatMessage {
   content: string;
   createdAt: Date;
   localOnly?: boolean;
+  /** Set on transcribed speech: the call it belongs to and where it ends within that call. */
+  voice?: { callId: string; endMs: number };
 }
 
 /** Suggestion chip shown before first message. */

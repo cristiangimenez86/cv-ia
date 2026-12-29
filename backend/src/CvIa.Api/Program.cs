@@ -26,6 +26,8 @@ builder.Services.AddSingleton<RagIngestionSingleFlightGate>();
 builder.Services.AddConfiguredForwardedHeaders(builder.Configuration);
 builder.Services.AddChatRateLimiting();
 builder.Services.AddSingleton<ChatCapacity>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<VoiceCapacity>();
 builder.Services.AddSiteCors(builder.Configuration, ApiConstants.CorsPolicyName);
 
 var app = builder.Build();

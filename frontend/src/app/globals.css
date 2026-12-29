@@ -186,6 +186,17 @@ html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; u
 .cv-chat-send:not(:disabled):hover { transform: translateY(-2px); border-color: var(--accent-soft); background: var(--accent-soft); }
 .cv-chat-close { border: 1px solid var(--accent-hex); border-radius: 50%; background: var(--accent-hex); color: var(--button-text); transition: transform .18s ease, border-color .18s ease, background .18s ease; }
 .cv-chat-close:hover { transform: translateY(-2px); border-color: var(--accent-soft); background: var(--accent-soft); }
+.cv-voice { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.cv-voice-sphere { --voice-level: 0; position: relative; width: 104px; height: 104px; margin: 14px 0 10px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fffc, transparent 34%), radial-gradient(circle at 68% 74%, color-mix(in srgb, var(--accent-hex) 45%, #000), transparent 62%), linear-gradient(145deg, var(--accent-soft), var(--accent-hex)); box-shadow: 0 0 calc(18px + 60px * var(--voice-level)) color-mix(in srgb, var(--accent-hex) 60%, transparent); transform: scale(calc(1 + .28 * var(--voice-level))); transition: filter .25s ease, opacity .25s ease; }
+.cv-voice-sphere::after { content: ""; position: absolute; inset: -9px; border: 1px solid var(--accent-hex); border-radius: 50%; opacity: .35; animation: cv-voice-breathe 3.6s ease-in-out infinite; }
+.cv-voice-sphere[data-phase="connecting"] { opacity: .7; }
+.cv-voice-sphere[data-phase="connecting"]::after { animation-duration: 1.1s; }
+.cv-voice-sphere[data-muted="true"] { filter: saturate(.35); }
+.cv-voice-button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-raised); color: inherit; font-size: 13px; font-weight: 600; transition: border-color .18s ease, background .18s ease; }
+.cv-voice-button:hover { border-color: var(--accent-hex); }
+.cv-voice-button[data-variant="primary"] { border-color: var(--accent-hex); background: var(--accent-hex); color: var(--button-text); }
+.cv-voice-button[data-variant="danger"] { border-color: #b3261e; background: #b3261e; color: #fff; }
+@keyframes cv-voice-breathe { 0%, 100% { transform: scale(1); opacity: .35; } 50% { transform: scale(1.09); opacity: .12; } }
 @keyframes cv-chat-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cv-chat-panel-in { from { opacity: .78; transform: translateX(48px); } to { opacity: 1; transform: translateX(0); } }
 

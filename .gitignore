@@ -17,3 +17,5 @@ frontend/scripts/out/
 # Local OpenAI secrets (copy from appsettings.Development.example.json)
 backend/src/CvIa.Api/appsettings.Development.json
 /backend/src/CvIa.Api/appsettings.Development.example.json
+# Personal Claude Code instructions
+CLAUDE.local.md

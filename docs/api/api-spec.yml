@@ -8,7 +8,7 @@ info:
     Default model for chat completions (backend configuration): gpt-6-luna (reasoning disabled for low-latency CV chat; override per deployment).
 
     Implementation status: This spec is the current contract.
-    Implemented endpoints: `/health`, `/api/v1/cv` (PDF download), and `/api/v1/chat/completions`.
+    Implemented endpoints: `/health`, `/api/v1/cv` (PDF download), `/api/v1/chat/completions`, and `/api/v1/voice/sessions`.
 
 servers:
   - url: http://localhost:8080
@@ -18,6 +18,7 @@ tags:
   - name: Health
   - name: CV
   - name: Chat
+  - name: Voice
 
 paths:
   /health:
@@ -68,6 +69,70 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Missing or invalid API access token (when ApiAccess:RequireToken is enabled)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/voice/sessions:
+    get:
+      tags: [Voice]
+      security:
+        - bearerAuth: []
+      summary: Whether voice calls are available
+      responses:
+        "200":
+          description: Availability and call limit
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, maxSeconds]
+                properties:
+                  available: { type: boolean }
+                  maxSeconds: { type: integer }
+    post:
+      tags: [Voice]
+      security:
+        - bearerAuth: []
+      summary: Start a supervised voice call
+      description: >
+        Exchanges an audio-only WebRTC offer. The backend configures the session, supervises it and ends it after maxSeconds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lang, sdp]
+              properties:
+                lang: { type: string, enum: [es, en] }
+                sdp: { type: string, maxLength: 32000 }
+      responses:
+        "200":
+          description: WebRTC answer
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sdp, maxSeconds]
+                properties:
+                  sdp: { type: string }
+                  maxSeconds: { type: integer }
+        "400":
+          description: Unsupported language or invalid offer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Request rate, simultaneous calls (voice_busy) or daily time (voice_daily_limit) exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: No provider key is configured or the call could not start (voice_unavailable)
           content:
             application/json:
               schema:

@@ -8,6 +8,9 @@ import { useChatMobileVisualViewport } from "./useChatMobileVisualViewport";
 import { getChatPanelStrings } from "./chatStrings";
 import { createMessageId } from "./messageId";
 import { formatChatError } from "./chatErrorMessage";
+import { useVoiceCall, type VoiceOutcome } from "./useVoiceCall";
+import { VoiceCallPanel } from "./VoiceCallPanel";
+import { getVoiceStrings } from "./voiceStrings";
 import { requestChatCompletion } from "@/lib/chat/chatClient";
 import type { ChatMessage } from "./types";
 
@@ -67,9 +70,17 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
   const resizeRef = useRef<{ pointerId: number; startX: number; startWidth: number; width: number } | null>(null);
 
   const ui = getChatPanelStrings(locale);
+  const voiceStrings = getVoiceStrings(locale);
+  const reportVoiceOutcome = useCallback(
+    (outcome: VoiceOutcome) =>
+      setMessages((prev) => [...prev, assistantMessage(getVoiceStrings(locale).outcomes[outcome], true)]),
+    [locale, setMessages],
+  );
+  const voice = useVoiceCall(locale, setMessages, reportVoiceOutcome);
+  const inCall = voice.phase !== "idle";
 
   useFocusOnMount(inputRef);
-  useFocusAfterReply(inputRef, isLoading);
+  useFocusAfterReply(inputRef, isLoading || inCall);
   useGreetingSeed(ui.greeting, setMessages);
   useEscapeToClose(onClose);
 
@@ -212,7 +223,7 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
 
       <ChatMessageList
         messages={messages}
-        chips={ui.chips}
+        chips={inCall ? undefined : ui.chips}
         onChipClick={sendMessage}
         isLoading={isLoading}
         mobileViewportHeight={mobileVv?.height}
@@ -220,14 +231,29 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
         onNavigate={onNavigate}
       />
 
-      <ChatInput
-        value={input}
-        onChange={setInput}
-        onSend={handleSend}
-        disabled={isLoading}
-        placeholder={ui.placeholder}
-        inputRef={inputRef}
-      />
+      {voice.phase === "idle" ? (
+        <ChatInput
+          value={input}
+          onChange={setInput}
+          onSend={handleSend}
+          disabled={isLoading}
+          placeholder={ui.placeholder}
+          inputRef={inputRef}
+          onVoice={voice.available ? voice.open : undefined}
+          voiceLabel={voiceStrings.open}
+        />
+      ) : (
+        <VoiceCallPanel
+          phase={voice.phase}
+          muted={voice.muted}
+          remainingSeconds={voice.remainingSeconds}
+          strings={voiceStrings}
+          readLevels={voice.readLevels}
+          onStart={voice.start}
+          onHangUp={voice.hangUp}
+          onToggleMute={voice.toggleMute}
+        />
+      )}
     </div>
   );
 }

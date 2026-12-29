@@ -17,7 +17,7 @@ const PDF_RESPONSE_HEADERS = ["accept-ranges", "content-range", "etag", "last-mo
 type RouteContext = { params: Promise<{ path?: string[] }> };
 class BodyTooLarge extends Error {}
 
-async function readChatBody(request: NextRequest, signal: AbortSignal) {
+async function readJsonBody(request: NextRequest, signal: AbortSignal) {
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
     throw new BodyTooLarge();
   }
@@ -40,17 +40,13 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const path = segments.join("/");
   const isCv = request.method === "GET" && path === "v1/cv";
   const isChat = request.method === "POST" && path === "v1/chat/completions";
-  if (!isCv && !isChat) {
+  const isVoice = path === "v1/voice/sessions";
+  if (!isCv && !isChat && !isVoice) {
     return NextResponse.json({ code: "not_found" }, { status: 404 });
   }
 
   const headers = new Headers(backendProxyAuthHeaders());
-  if (isCv) {
-    for (const name of PDF_REQUEST_HEADERS) {
-      const value = request.headers.get(name);
-      if (value !== null) headers.set(name, value);
-    }
-  } else {
+  if (request.method === "POST") {
     const contentType = request.headers.get("content-type") ?? "";
     if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
       return NextResponse.json({ code: "unsupported_media_type" }, { status: 415 });
@@ -59,15 +55,23 @@ async function proxy(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ code: "forbidden" }, { status: 403 });
     }
     headers.set("content-type", contentType);
+    // Nginx overwrites x-real-ip, so a visitor cannot choose it. The API uses it for the daily call limit.
+    const visitorAddress = isVoice ? request.headers.get("x-real-ip") : null;
+    if (visitorAddress) headers.set("x-visitor-address", visitorAddress);
+  } else if (isCv) {
+    for (const name of PDF_REQUEST_HEADERS) {
+      const value = request.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    }
   }
 
-  const target = new URL(isCv ? "/api/v1/cv" : "/api/v1/chat/completions", getBackendBaseUrl());
+  const target = new URL(`/api/${path}`, getBackendBaseUrl());
   if (isCv) target.search = request.nextUrl.search;
   const timeout = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
   const signal = AbortSignal.any([request.signal, timeout]);
 
   try {
-    const body = isChat ? await readChatBody(request, signal) : undefined;
+    const body = request.method === "POST" ? await readJsonBody(request, signal) : undefined;
     const response = await fetch(target, {
       method: request.method,
       headers,

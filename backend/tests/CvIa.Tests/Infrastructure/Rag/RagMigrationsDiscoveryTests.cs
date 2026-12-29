@@ -26,5 +26,6 @@ public sealed class RagMigrationsDiscoveryTests
 
         using var db = new RagDbContext(options);
         Assert.Contains("20260331120000_InitRag", db.Database.GetMigrations());
+        Assert.Contains("20261229120000_VoiceDailyQuota", db.Database.GetMigrations());
     }
 }

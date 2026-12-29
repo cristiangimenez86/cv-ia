@@ -8,6 +8,20 @@ The browser calls the same-origin routes `GET /health`, `GET /api/v1/cv?lang=en|
 
 For local testing with real chat, provide `OpenAiChat__UseStubChatService=false`, `OpenAiChat__ApiKey`, and `OpenAiChat__OpenAiProjectId` for an `sk-proj-` key, through the backend runtime environment. Keep those values private. Restart the backend after editing CV markdown because the chat loads the content at startup.
 
+### Voice calls
+
+Voice is available whenever the API has a provider key. To try it locally, store the key outside the repository, from the repository root. The command asks for the key so that it does not stay in the shell history:
+
+```powershell
+dotnet user-secrets set "OpenAiChat:ApiKey" (Read-Host "API key" -MaskInput) --project backend/src/CvIa.Api
+```
+
+Calls work without `OpenAiChat:OpenAiProjectId` because an `sk-proj-` key already belongs to a project. Set it only to use real text chat too. A wrong value makes the provider reject the call with `invalid_project`.
+
+Then run `npm run dev`, open `http://localhost:3000/es`, open the chat and press the sound wave button. Browsers allow the microphone only on `localhost` or HTTPS. `OpenAiChat:UseStubChatService` controls text chat only; calls are always real and are billed.
+
+Settings are under `VoiceChat`: `Voice` (`hornero`, `compas` or `calandria` for Argentine Spanish), `EnglishVoice` (`meridian`, used on the English site), `Model`, `MaxCallSeconds` (180), `MaxSecondsPerDay` (7200), `MaxSecondsPerVisitorPerDay` (900), `MaxConcurrentCalls` (2) and `InactivitySeconds` (60). The API ends each call itself. The daily time is stored in PostgreSQL when RAG is enabled and in memory otherwise. Visitor totals are always in memory, by IPv4 address or IPv6 /64, and reset when the API restarts. Next.js forwards the address that Nginx resolved, so `NGINX_TRUSTED_PROXY_CIDRS` must be correct in production; otherwise all visitors share one visitor limit. See `openspec/changes/voice-chat/design.md` for the provider limits and prices.
+
 ## Docker and Portainer
 
 `infra/docker-compose.yml` serves the public app and health check through Nginx on port `8055`. Next and ASP.NET Core communicate over the internal application network. Only the API joins the internal database network. The API has a separate outbound network for the OpenAI service.

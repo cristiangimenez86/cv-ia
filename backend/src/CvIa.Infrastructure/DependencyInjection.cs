@@ -1,6 +1,7 @@
 using CvIa.Application;
 using CvIa.Application.Configuration;
 using CvIa.Application.Rag;
+using CvIa.Application.Voice;
 using CvIa.Infrastructure.OpenAi;
 using CvIa.Infrastructure.Rag.Configuration;
 using CvIa.Infrastructure.Rag.Persistence;
@@ -8,6 +9,7 @@ using CvIa.Infrastructure.Rag.Persistence.Repositories;
 using CvIa.Infrastructure.Rag.Services;
 using CvIa.Infrastructure.Rag.SourceLoaders;
 using CvIa.Infrastructure.Services;
+using CvIa.Infrastructure.Voice;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +29,7 @@ public static class DependencyInjection
         AddCvServices(services);
         AddRagInfrastructure(services, configuration);
         AddOpenAiChatInfrastructure(services, configuration);
+        AddVoiceInfrastructure(services);
         return services;
     }
 
@@ -34,6 +37,7 @@ public static class DependencyInjection
     {
         services.Configure<OpenAiChatOptions>(configuration.GetSection(OpenAiChatOptions.SectionName));
         services.Configure<CvApiOptions>(configuration.GetSection(CvApiOptions.SectionName));
+        services.Configure<VoiceChatOptions>(configuration.GetSection(VoiceChatOptions.SectionName));
         services.Configure<RagOptions>(configuration.GetSection(RagOptions.SectionName));
     }
 
@@ -111,6 +115,15 @@ public static class DependencyInjection
             .SetHandlerLifetime(HttpClientHandlerLifetime);
 
         services.AddScoped<IChatCompletionService>(sp => sp.GetRequiredService<OpenAiChatCompletionService>());
+    }
+
+    private static void AddVoiceInfrastructure(IServiceCollection services)
+    {
+        services.AddHttpClient(LiveVoiceCallService.HttpClientName).SetHandlerLifetime(HttpClientHandlerLifetime);
+        services.AddSingleton<VoicePromptBuilder>();
+        services.AddSingleton<LiveVoiceCallService>();
+        services.AddSingleton<IVoiceCallService>(sp => sp.GetRequiredService<LiveVoiceCallService>());
+        services.AddHostedService(sp => sp.GetRequiredService<LiveVoiceCallService>());
     }
 
     /// <summary>

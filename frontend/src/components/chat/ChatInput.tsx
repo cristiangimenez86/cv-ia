@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
-import { Send } from "lucide-react";
+import { AudioLines, Send } from "lucide-react";
 
 type ChatInputProps = {
   value: string;
@@ -10,6 +10,9 @@ type ChatInputProps = {
   disabled?: boolean;
   placeholder?: string;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
+  /** Shows the voice call button when set. */
+  onVoice?: () => void;
+  voiceLabel?: string;
 };
 
 /**
@@ -23,6 +26,8 @@ export function ChatInput({
   disabled,
   placeholder,
   inputRef,
+  onVoice,
+  voiceLabel,
 }: ChatInputProps) {
   const fallbackRef = useRef<HTMLTextAreaElement>(null);
   const textareaRef = inputRef ?? fallbackRef;
@@ -54,14 +59,28 @@ export function ChatInput({
         rows={3}
         className="cv-chat-textarea flex-1 resize-none rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none disabled:opacity-50"
       />
-      <button
-        onClick={onSend}
-        disabled={disabled || !value.trim()}
-        aria-label="Send"
-        className="cv-chat-send inline-flex h-10 w-10 shrink-0 items-center justify-center disabled:cursor-not-allowed"
-      >
-        <Send className="h-4 w-4" />
-      </button>
+      <div className="flex shrink-0 flex-col gap-2">
+        {onVoice && (
+          <button
+            type="button"
+            onClick={onVoice}
+            disabled={disabled}
+            aria-label={voiceLabel}
+            title={voiceLabel}
+            className="cv-chat-send inline-flex h-10 w-10 items-center justify-center disabled:cursor-not-allowed"
+          >
+            <AudioLines className="h-4 w-4" />
+          </button>
+        )}
+        <button
+          onClick={onSend}
+          disabled={disabled || !value.trim()}
+          aria-label="Send"
+          className="cv-chat-send inline-flex h-10 w-10 items-center justify-center disabled:cursor-not-allowed"
+        >
+          <Send className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   );
 }
