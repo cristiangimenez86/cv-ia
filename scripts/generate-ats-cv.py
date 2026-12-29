@@ -19,6 +19,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import registerFontFamily
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate
 
+from cv_markdown import SITE_CONFIG
+
 
 ROOT = Path(__file__).resolve().parents[1]
 shared = runpy.run_path(str(ROOT / "scripts" / "generate-two-page-cv.py"), run_name="cv_data")
@@ -53,7 +55,7 @@ STYLES = {
     "name": style("name", 21, 25, bold=True, space_after=1),
     "role": style("role", 10.2, 13, color=COPPER, bold=True, space_after=7),
     "contact": style("contact", 9.3, 12.8, color=MUTED, space_after=2),
-    "section": style("section", 9.5, 13, color=COPPER, bold=True, space_before=11, space_after=5),
+    "section": style("section", 9.5, 13, color=COPPER, bold=True, space_before=8, space_after=4),
     "body": style("body", 9.55, 13.7, space_after=3),
     "skill": style("skill", 9.45, 13.5, space_after=2),
     "job": style("job", 10.2, 14, bold=True, space_before=8, space_after=1),
@@ -80,6 +82,8 @@ def job(item: dict, *, include_tags: bool = True) -> list:
     lines: list = [paragraph(title, "job"), paragraph(item["date"], "meta")]
     if item.get("context"):
         lines.append(paragraph(item["context"], "small"))
+    if item.get("responsibility"):
+        lines.append(paragraph(item["responsibility"], "small"))
     lines.extend(bullets(item["bullets"]))
     if include_tags and item.get("tags"):
         lines.append(paragraph(", ".join(item["tags"]), "small"))
@@ -93,7 +97,7 @@ def footer(canvas, doc) -> None:
     canvas.line(doc.leftMargin, 37, A4[0] - doc.rightMargin, 37)
     canvas.setFillColor(MUTED)
     canvas.setFont("Segoe", 8)
-    canvas.drawString(doc.leftMargin, 24, "Cristian Gimenez")
+    canvas.drawString(doc.leftMargin, 24, f'Cristian Gimenez  ·  {SITE_CONFIG["version"]}')
     canvas.drawRightString(A4[0] - doc.rightMargin, 24, str(doc.page))
     canvas.restoreState()
 
@@ -112,6 +116,7 @@ def content(locale: str) -> list:
         *(paragraph(item, "contact") for item in contact),
         section("Perfil profesional" if es else "Professional Profile"),
         paragraph(data["profile"]),
+        paragraph(" · ".join(data["focus"]), "small"),
         section("Habilidades" if es else "Skills"),
     ]
     for label, value in data["skills"]:
@@ -121,16 +126,16 @@ def content(locale: str) -> list:
     for item in data["first_jobs"]:
         story.append(KeepTogether(job(item)))
 
+    story.extend([PageBreak(), section("Experiencia profesional (continuación)" if es else
+                                     "Professional Experience (continued)")])
     ust = data["ust"]
     ust_lines = [paragraph(f'{ust["title"]} - {ust["company"]}', "job"),
                  paragraph(ust["date"], "meta")]
     for project in ust["projects"]:
         ust_lines.append(paragraph(project["name"], "small"))
+        ust_lines.append(paragraph(project["context"], "small"))
         ust_lines.extend(bullets(project["bullets"]))
     story.append(KeepTogether(ust_lines))
-
-    story.extend([PageBreak(), section("Experiencia profesional (continuación)" if es else
-                                     "Professional Experience (continued)")])
 
     for item in data["later_jobs"]:
         story.append(KeepTogether(job(item, include_tags=False)))

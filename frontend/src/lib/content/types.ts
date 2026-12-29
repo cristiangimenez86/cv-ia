@@ -46,6 +46,7 @@ export interface ExperienceCompany {
 
 export interface SiteConfig {
   projectName: string;
+  version: string;
   defaultLocale: Locale;
   languages: Locale[];
   sectionsOrder: string[];
@@ -64,6 +65,8 @@ export interface SectionContent {
   id: string;
   title: string;
   body: string;
+  intro?: string;
+  focusAreas?: string[];
   /** Optional structured highlights authored in the section frontmatter. */
   kpis?: SectionKpi[];
 }

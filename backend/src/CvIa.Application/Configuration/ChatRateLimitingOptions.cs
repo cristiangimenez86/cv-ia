@@ -21,5 +21,9 @@ public sealed class ChatRateLimitingOptions
     /// Max queued requests when the limiter is saturated. 0 disables queueing.
     /// </summary>
     public int QueueLimit { get; set; } = 0;
+
+    public int MaxConcurrentRequests { get; set; } = 3;
+
+    public int MaxRequestsPerDay { get; set; } = 500;
 }
 

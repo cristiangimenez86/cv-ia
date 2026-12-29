@@ -26,7 +26,7 @@ The close button and backdrop consume that entry; in-chat section links keep the
 
 ## Backend Integration
 
-`ChatPanel.tsx` uses **`NEXT_PUBLIC_API_BASE_URL`** when set (direct browser→API), otherwise **`/api/v1/chat/completions`** on the same origin so Next’s **`src/app/api/[...path]/route.ts`** proxy can attach **`BACKEND_API_ACCESS_TOKEN`**. Optional **`NEXT_PUBLIC_API_ACCESS_TOKEN`** only for the direct-API mode.
+The browser calls the same-origin `/api/v1/chat/completions` route. The Next.js proxy attaches the private `BACKEND_API_ACCESS_TOKEN` on the server.
 
 ```typescript
 async function requestChatCompletion(userText: string, locale: string): Promise<string> {

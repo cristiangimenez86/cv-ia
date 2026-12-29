@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using CvIa.Application.Configuration;
 using CvIa.Application.Contracts;
+using CvIa.Application.Rag;
 using CvIa.Infrastructure.OpenAi;
 using CvIa.Infrastructure.Rag.Services;
 using CvIa.Infrastructure.Services;
@@ -10,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using Moq.Protected;
+using static CvIa.Tests.Infrastructure.OpenAiChat.OpenAiChatCompletionServiceSampleBodies;
 
 namespace CvIa.Tests.Infrastructure.OpenAiChat;
 
@@ -35,7 +38,8 @@ internal static class OpenAiChatCompletionServiceTestSupport
     internal static OpenAiChatCompletionService CreateService(
         HttpClient client,
         IOptions<OpenAiChatOptions>? options = null,
-        CvMarkdownContentStore? cvMarkdownStore = null)
+        CvMarkdownContentStore? cvMarkdownStore = null,
+        IChatRagContextBuilder? ragContextBuilder = null)
     {
         options ??= CreateOptions();
         cvMarkdownStore ??= DefaultCvMarkdownStore();
@@ -46,7 +50,7 @@ internal static class OpenAiChatCompletionServiceTestSupport
             promptBuilder,
             new OpenAiHttpRequestHeadersApplier(),
             new OpenAiChatHttpResponseProcessor(options, NullLogger<OpenAiChatHttpResponseProcessor>.Instance),
-            new DisabledChatRagContextBuilder(),
+            ragContextBuilder ?? new DisabledChatRagContextBuilder(),
             new AllowlistChatOutputPolicy(),
             NullLogger<OpenAiChatCompletionService>.Instance);
     }
@@ -66,16 +70,39 @@ internal static class OpenAiChatCompletionServiceTestSupport
         return store;
     }
 
-    /// <summary>Moq <see cref="HttpMessageHandler"/> so every <c>SendAsync</c> returns the same response.</summary>
+    internal static HttpResponseMessage ScopeResponse(string decision) =>
+        JsonResponse(HttpStatusCode.OK, SuccessfulChatCompletion.Replace(
+            "\"Hello from CV\"", JsonSerializer.Serialize(decision), StringComparison.Ordinal));
+
+    internal static HttpResponseMessage ApproveLatestQuestion(string providerBody)
+    {
+        using var request = JsonDocument.Parse(providerBody);
+        using var history = JsonDocument.Parse(request.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!);
+        var turns = history.RootElement;
+        var latest = turns[turns.GetArrayLength() - 1].GetProperty("Content").GetString();
+        return ScopeResponse(JsonSerializer.Serialize(new[] { latest }));
+    }
+
+    /// <summary>Accepts the scope check before a successful answer, or fails the first provider call.</summary>
     internal static Mock<HttpMessageHandler> CreateHttpMessageHandlerMock(HttpResponseMessage response)
     {
         var mock = new Mock<HttpMessageHandler>();
+        var shouldClassify = response.IsSuccessStatusCode;
         mock.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
                 ItExpr.IsAny<HttpRequestMessage>(),
                 ItExpr.IsAny<CancellationToken>())
-            .ReturnsAsync(response);
+            .Returns<HttpRequestMessage, CancellationToken>(async (message, cancellationToken) =>
+            {
+                if (!shouldClassify)
+                {
+                    return response;
+                }
+
+                shouldClassify = false;
+                return ApproveLatestQuestion(await message.Content!.ReadAsStringAsync(cancellationToken));
+            });
         return mock;
     }
 

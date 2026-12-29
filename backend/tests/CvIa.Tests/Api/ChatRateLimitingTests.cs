@@ -11,6 +11,24 @@ namespace CvIa.Tests.Api;
 public sealed class ChatRateLimitingTests
 {
     [Fact]
+    public async Task DailyQuotaAppliesAcrossClientsAndKeepsCvAvailable()
+    {
+        await using var factory = new RateLimitingWebApplicationFactory(permitLimit: 5, windowSeconds: 60, dailyLimit: 1);
+        using var client = factory.CreateClient();
+        var request = new ChatRequestDto("en", [new ChatMessageDto("user", "Hello")]);
+        using var accepted = await PostChatAsync(client, request, "203.0.113.10");
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        using var limited = await PostChatAsync(client, request, "203.0.113.11");
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.NotNull(limited.Headers.RetryAfter);
+        var error = await limited.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.Equal("chat_daily_limit", error?.Code);
+        using var cv = await client.GetAsync("/api/v1/cv?lang=en");
+        Assert.Equal(HttpStatusCode.OK, cv.StatusCode);
+    }
+
+    [Fact]
     public async Task WhenExceedingLimit_ShouldReturn429_WithMachineReadableJson()
     {
         await using var factory = new RateLimitingWebApplicationFactory(permitLimit: 2, windowSeconds: 60);
@@ -73,7 +91,7 @@ public sealed class ChatRateLimitingTests
         return await client.SendAsync(msg);
     }
 
-    private sealed class RateLimitingWebApplicationFactory(int permitLimit, int windowSeconds) : WebApplicationFactory<Program>
+    private sealed class RateLimitingWebApplicationFactory(int permitLimit, int windowSeconds, int dailyLimit = 250) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -87,6 +105,7 @@ public sealed class ChatRateLimitingTests
             builder.UseSetting("OpenAiChat:RateLimiting:PermitLimit", permitLimit.ToString());
             builder.UseSetting("OpenAiChat:RateLimiting:WindowSeconds", windowSeconds.ToString());
             builder.UseSetting("OpenAiChat:RateLimiting:QueueLimit", "0");
+            builder.UseSetting("OpenAiChat:RateLimiting:MaxRequestsPerDay", dailyLimit.ToString());
         }
     }
 }

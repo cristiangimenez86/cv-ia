@@ -23,36 +23,28 @@ public sealed class ApiAccessBearerMiddleware
 
     private readonly RequestDelegate _next;
     private readonly IOptionsMonitor<ApiAccessOptions> _options;
-    private readonly ILogger<ApiAccessBearerMiddleware> _logger;
     private TokenHash? _cachedTokenHash;
 
     public ApiAccessBearerMiddleware(
         RequestDelegate next,
-        IOptionsMonitor<ApiAccessOptions> options,
-        ILogger<ApiAccessBearerMiddleware> logger)
+        IOptionsMonitor<ApiAccessOptions> options)
     {
         _next = next;
         _options = options;
-        _logger = logger;
     }
 
     public async Task InvokeAsync(HttpContext context)
     {
         var opts = _options.CurrentValue;
 
-        if (!ShouldEnforceBearer(opts, context, out var skipReason))
+        if (!ShouldEnforceBearer(opts, context))
         {
-            if (skipReason is not null)
-            {
-                _logger.LogWarning("{Reason}", skipReason);
-            }
-
             await _next(context);
             return;
         }
 
         var presented = ExtractBearerToken(context.Request.Headers[HeaderNames.Authorization]);
-        if (!IsPresentedTokenValid(opts.Token, presented))
+        if (string.IsNullOrWhiteSpace(opts.Token) || !IsPresentedTokenValid(opts.Token, presented))
         {
             await WriteUnauthorizedAsync(context);
             return;
@@ -119,18 +111,11 @@ public sealed class ApiAccessBearerMiddleware
         return hash;
     }
 
-    private bool ShouldEnforceBearer(ApiAccessOptions opts, HttpContext context, out string? skipReason)
+    private static bool ShouldEnforceBearer(ApiAccessOptions opts, HttpContext context)
     {
-        skipReason = null;
 
         if (!opts.RequireToken)
         {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(opts.Token))
-        {
-            skipReason = "ApiAccess:RequireToken is true but ApiAccess:Token is empty; skipping bearer enforcement.";
             return false;
         }
 

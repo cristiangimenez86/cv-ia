@@ -3,14 +3,10 @@ import { getBackendBaseUrl } from "@/lib/backend-url";
 
 export const runtime = "nodejs";
 
-/**
- * Proxies GET /health to the .NET API so the client can use same-origin /health
- * when NEXT_PUBLIC_API_BASE_URL is empty (see BackendHealthIndicator).
- */
 export async function GET() {
   const backend = getBackendBaseUrl();
   try {
-    const res = await fetch(`${backend}/health`, { cache: "no-store" });
+    const res = await fetch(`${backend}/health`, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(3000) });
     const body = await res.arrayBuffer();
     const headers = new Headers();
     const ct = res.headers.get("content-type");

@@ -6,6 +6,9 @@ import {
   waitForHttpOk
 } from "./lib/process-utils.mjs";
 import { access } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import path from "node:path";
 
 const baseUrl = process.env.CV_BASE_URL ?? "http://localhost:3000";
@@ -29,6 +32,23 @@ const standaloneServerCandidates = [
   path.join(frontendDir, ".next", "standalone", "server.js"),
   path.join(frontendDir, ".next", "standalone", "frontend", "server.js")
 ];
+
+const pdfEtag = '"cv-fixture"';
+const pdfBackend = createServer((request, response) => {
+  if (request.url !== "/api/v1/cv?lang=es" ||
+      request.headers.range !== "bytes=0-3" ||
+      request.headers["if-range"] !== pdfEtag) {
+    response.writeHead(400).end();
+    return;
+  }
+
+  response.writeHead(206, {
+    "Accept-Ranges": "bytes",
+    "Content-Range": "bytes 0-3/10",
+    "Content-Type": "application/pdf",
+    ETag: pdfEtag
+  }).end("%PDF");
+});
 
 const fileExists = async (targetPath) => {
   try {
@@ -58,6 +78,13 @@ const shutdown = async () => {
 
   // Fallback cleanup in case child process tree leaves listeners behind.
   await killPortListeners(targetPort, { excludePids: [process.pid] });
+
+  if (pdfBackend.listening) {
+    await new Promise((resolve, reject) => {
+      pdfBackend.close(error => error ? reject(error) : resolve());
+      pdfBackend.closeAllConnections();
+    });
+  }
 };
 
 process.on("SIGINT", () => {
@@ -69,6 +96,13 @@ process.on("SIGTERM", () => {
 
 try {
   await killPortListeners(targetPort, { excludePids: [process.pid] });
+  pdfBackend.listen(0, "127.0.0.1");
+  await once(pdfBackend, "listening");
+  const env = {
+    ...process.env,
+    PORT: String(targetPort),
+    BACKEND_INTERNAL_URL: `http://127.0.0.1:${pdfBackend.address().port}`
+  };
   const standaloneServerPath = (
     await Promise.all(
       standaloneServerCandidates.map(async (candidate) =>
@@ -80,13 +114,10 @@ try {
   if (standaloneServerPath) {
     server = spawnInherited("node", [standaloneServerPath], {
       cwd: frontendDir,
-      env: {
-        ...process.env,
-        PORT: String(targetPort)
-      }
+      env
     });
   } else {
-    server = spawnNpmInherited(["--prefix", "frontend", "run", "start"]);
+    server = spawnNpmInherited(["--prefix", "frontend", "run", "start", "--", "-p", String(targetPort)], { env });
   }
   await waitForHttpOk(`${baseUrl}/en`);
 
@@ -106,7 +137,25 @@ try {
     }
   }
 
-  console.log("Locale page validation passed.");
+  const notFound = await fetch(`${baseUrl}/missing-page.example`);
+  assert.equal(notFound.status, 404);
+  const nonce = notFound.headers.get("content-security-policy")?.match(/'nonce-([^']+)'/)?.[1];
+  assert.ok(nonce, "The application 404 must have a nonce-based CSP");
+  assert.ok((await notFound.text()).includes(`nonce="${nonce}"`), "The 404 markup must use the CSP nonce");
+  const secondNotFound = await fetch(`${baseUrl}/missing-page.example`);
+  assert.notEqual(secondNotFound.headers.get("content-security-policy"), notFound.headers.get("content-security-policy"));
+  await secondNotFound.arrayBuffer();
+
+  const partialPdf = await fetch(`${baseUrl}/api/v1/cv?lang=es`, {
+    headers: { Range: "bytes=0-3", "If-Range": pdfEtag }
+  });
+  assert.equal(partialPdf.status, 206);
+  assert.equal(partialPdf.headers.get("content-range"), "bytes 0-3/10");
+  assert.equal(partialPdf.headers.get("accept-ranges"), "bytes");
+  assert.equal(partialPdf.headers.get("etag"), pdfEtag);
+  assert.equal(await partialPdf.text(), "%PDF");
+
+  console.log("Locale pages, 404 CSP, and PDF range validation passed.");
 } finally {
   await shutdown();
 }

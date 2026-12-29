@@ -21,15 +21,12 @@ export function AboutSection({ section }: AboutSectionProps) {
           {lead ? <p>{lead}</p> : <p>—</p>}
           {rest.map((p, i) => <p key={i}>{p}</p>)}
         </div>
-        <aside className="cv-focus">
-          <span className="cv-eyebrow">{es ? "Áreas de trabajo" : "Focus areas"}</span>
-          <ul>
-            {(es
-              ? ["Desarrollo con IA y OpenSpec", "Backend y arquitectura .NET", "Cloud e integraciones", "Desarrollo full stack"]
-              : ["AI-assisted development with OpenSpec", ".NET backend and architecture", "Cloud and integrations", "Full stack development"]
-            ).map((item) => <li key={item}>{item}</li>)}
-          </ul>
-        </aside>
+        {section.focusAreas?.length ? (
+          <aside className="cv-focus">
+            <span className="cv-eyebrow">{es ? "Áreas de trabajo" : "Focus areas"}</span>
+            <ul>{section.focusAreas.map(item => <li key={item}>{item}</li>)}</ul>
+          </aside>
+        ) : null}
       </div>
     </section>
   );

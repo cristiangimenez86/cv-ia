@@ -10,7 +10,6 @@ type ProfileCardProps = {
   profile: Profile;
   locale: Locale;
   cvPdfFetchUrl: string;
-  cvPdfAccessToken?: string;
 };
 
 /**
@@ -22,7 +21,6 @@ export function ProfileCard({
   profile,
   locale,
   cvPdfFetchUrl,
-  cvPdfAccessToken,
 }: ProfileCardProps) {
   const headline = getLocalized(profile.headline, locale);
   const location = getLocalized(profile.location, locale);
@@ -115,7 +113,6 @@ export function ProfileCard({
           <CvPdfDownloadButton
             fetchUrl={cvPdfFetchUrl}
             locale={locale}
-            accessToken={cvPdfAccessToken}
             variant="profile"
             downloadLabel={downloadPdfLabel}
           />

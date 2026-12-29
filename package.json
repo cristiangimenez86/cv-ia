@@ -23,7 +23,7 @@
     "verify:cv:ats": "node scripts/verify-cv-ats.mjs",
     "verify:section-ids": "node scripts/verify-section-ids.mjs",
     "verify:cv-pages": "node scripts/verify-cv-pages.mjs",
-    "verify:bootstrap": "docker compose -f infra/docker-compose.yml up -d && npm run verify:health && docker compose -f infra/docker-compose.yml down",
+    "verify:bootstrap": "docker compose -f infra/docker-compose.yml up -d && node scripts/check-health.mjs http://127.0.0.1:8055/health && docker compose -f infra/docker-compose.yml down",
     "verify": "npm run lint && npm run build && npm run test && npm run verify:health && npm run verify:cv-pages"
   }
 }

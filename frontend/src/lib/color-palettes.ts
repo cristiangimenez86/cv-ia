@@ -9,10 +9,12 @@ export const COLOR_PALETTES = [
 export type ColorPalette = (typeof COLOR_PALETTES)[number]["id"];
 export const DEFAULT_PALETTE: ColorPalette = "cobre";
 export const PALETTE_STORAGE_KEY = "cv.palette";
+export const PALETTE_COOKIE_NAME = "cv.palette";
+export const PALETTE_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 export function isColorPalette(value: unknown): value is ColorPalette {
   return COLOR_PALETTES.some((palette) => palette.id === value);
 }
 
-// Run before the page paints so a saved palette is already active on reload.
+// Restore existing preferences that were saved before the palette cookie was introduced.
 export const PALETTE_BOOTSTRAP_SCRIPT = `(()=>{try{const p=localStorage.getItem(${JSON.stringify(PALETTE_STORAGE_KEY)});document.documentElement.dataset.palette=${JSON.stringify(COLOR_PALETTES.map(({ id }) => id))}.includes(p)?p:${JSON.stringify(DEFAULT_PALETTE)}}catch{document.documentElement.dataset.palette=${JSON.stringify(DEFAULT_PALETTE)}}})();`;

@@ -3,6 +3,9 @@
 .git
 .github
 **/.git
+**/.env
+**/.env.*
+**/secrets.json
 
 backend/tests
 infra

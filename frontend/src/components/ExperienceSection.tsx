@@ -16,7 +16,7 @@ export function ExperienceSection({ section, companies = [] }: Props) {
             : group.company;
 
           return (
-            <article className="cv-job" key={`${group.company}-${i}`}>
+            <article id={group.company === "UST" ? "experience-ust" : undefined} className="cv-job" key={`${group.company}-${i}`}>
               <div className="cv-job-date"><span>{group.dates}</span><span>{group.location}</span></div>
               <div className="cv-job-content">
                 <div className="cv-job-heading"><h3>{group.role || companyName}</h3>{group.role && <span>{companyName}</span>}</div>

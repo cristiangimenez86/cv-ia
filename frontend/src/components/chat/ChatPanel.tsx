@@ -33,12 +33,13 @@ function clampChatWidth(width: number) {
 }
 
 /** Shape of `assistantMessage()` output — the boilerplate for an assistant bubble. */
-function assistantMessage(content: string): ChatMessage {
+function assistantMessage(content: string, localOnly = false): ChatMessage {
   return {
     id: createMessageId(),
     role: "assistant",
     content,
     createdAt: new Date(),
+    localOnly,
   };
 }
 
@@ -159,14 +160,14 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
 
       setIsLoading(true);
       try {
-        const result = await requestChatCompletion(trimmed, locale);
+        const result = await requestChatCompletion(trimmed, locale, messages);
         const content = result.ok ? result.content : formatChatError(result, locale);
-        setMessages((prev) => [...prev, assistantMessage(content)]);
+        setMessages((prev) => [...prev, assistantMessage(content, !result.ok)]);
       } finally {
         setIsLoading(false);
       }
     },
-    [isLoading, locale, setMessages],
+    [isLoading, locale, messages, setMessages],
   );
 
   const handleSend = useCallback(() => sendMessage(input), [input, sendMessage]);
@@ -312,7 +313,7 @@ function useGreetingSeed(
 ) {
   useEffect(() => {
     setMessages((previous) => {
-      if (previous.length === 0) return [assistantMessage(greeting)];
+      if (previous.length === 0) return [assistantMessage(greeting, true)];
       if (previous.length === 1 && previous[0].role === "assistant" && previous[0].content !== greeting) {
         return [{ ...previous[0], content: greeting }];
       }

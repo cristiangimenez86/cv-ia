@@ -1,19 +1,9 @@
-/**
- * Programmatic CV PDF download (optional Bearer), matching {@link CvPdfDownloadButton} behavior.
- */
 export async function downloadCvPdfClient(
   fetchUrl: string,
   fileStem: string,
-  accessToken?: string,
 ): Promise<boolean> {
-  const headers: HeadersInit = {};
-  const t = accessToken?.trim();
-  if (t) {
-    headers.Authorization = `Bearer ${t}`;
-  }
-
   try {
-    const res = await fetch(fetchUrl, { headers, cache: "no-store" });
+    const res = await fetch(fetchUrl, { cache: "no-store" });
     if (!res.ok) {
       return false;
     }

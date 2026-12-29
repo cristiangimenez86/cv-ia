@@ -1,3 +1,5 @@
+import type { ChatMessage } from "@/components/chat/types";
+
 /**
  * Browser-side client for `POST /api/v1/chat/completions`.
  *
@@ -7,14 +9,35 @@
  * - Retries 429 a couple of times honoring `Retry-After`.
  */
 
-import { publicApiBearer, publicApiUrl } from "@/lib/publicApi";
-
 export type ChatResult =
   | { ok: true; content: string }
   | { ok: false; status: number; apiMessage?: string; apiCode?: string };
 
 const MAX_429_RETRIES = 2;
 const RETRY_AFTER_CAP_MS = 60_000;
+// Match the API's default history budget and keep even escaped JSON within the request-size limit.
+const MAX_MESSAGES = 20;
+const MAX_HISTORY_CHARS = 8_000;
+const MAX_MESSAGE_CHARS = 4_000;
+
+type ConversationMessage = Pick<ChatMessage, "role" | "content" | "localOnly">;
+
+function recentConversation(userText: string, history: readonly ConversationMessage[]) {
+  const recent = history.filter(({ localOnly }) => !localOnly).slice(-(MAX_MESSAGES - 1));
+  recent.push({ role: "user", content: userText });
+
+  let remaining = MAX_HISTORY_CHARS;
+  const messages: { role: ChatMessage["role"]; content: string }[] = [];
+  for (const { role, content } of recent.reverse()) {
+    if (remaining === 0) break;
+    const bounded = content.trim().slice(0, Math.min(remaining, MAX_MESSAGE_CHARS))
+      .replace(/[\uD800-\uDBFF]$/, "");
+    if (!bounded) continue;
+    messages.push({ role, content: bounded });
+    remaining -= bounded.length;
+  }
+  return messages.reverse();
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -26,14 +49,14 @@ function retryAfterMs(response: Response): number | null {
   if (!raw) return null;
   const seconds = Number.parseInt(raw, 10);
   if (!Number.isFinite(seconds) || seconds < 0) return null;
-  return Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
+  return seconds * 1000;
 }
 
 function parseApiErrorBody(text: string): { message?: string; code?: string } {
   try {
     const j = JSON.parse(text) as Record<string, unknown>;
-    const message = j.message ?? j.Message;
-    const code = j.code ?? j.Code;
+    const message = j.message ?? j.Message ?? j.detail;
+    const code = j.code ?? j.Code ?? j.error;
     return {
       message: typeof message === "string" ? message : undefined,
       code: typeof code === "string" ? code : undefined,
@@ -43,26 +66,18 @@ function parseApiErrorBody(text: string): { message?: string; code?: string } {
   }
 }
 
-function buildHeaders(): Record<string, string> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  const token = publicApiBearer();
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-  return headers;
-}
-
-/** Sends one user message to the chat completions endpoint. */
+/** Sends the new question and recent conversation to the chat completions endpoint. */
 export async function requestChatCompletion(
   userText: string,
   locale: string,
+  history: readonly ConversationMessage[] = [],
 ): Promise<ChatResult> {
-  const url = publicApiUrl("/api/v1/chat/completions");
+  const url = "/api/v1/chat/completions";
   const body = JSON.stringify({
     lang: locale,
-    messages: [{ role: "user", content: userText }],
+    messages: recentConversation(userText, history),
   });
-  const headers = buildHeaders();
+  const headers = { "Content-Type": "application/json" };
 
   for (let attempt = 0; ; attempt += 1) {
     let response: Response;
@@ -83,8 +98,11 @@ export async function requestChatCompletion(
     }
 
     if (response.status === 429 && attempt < MAX_429_RETRIES) {
-      await sleep(retryAfterMs(response) ?? 1500 * (attempt + 1));
-      continue;
+      const delay = retryAfterMs(response) ?? 1500 * (attempt + 1);
+      if (delay <= RETRY_AFTER_CAP_MS) {
+        await sleep(delay);
+        continue;
+      }
     }
 
     const errText = await response.text();

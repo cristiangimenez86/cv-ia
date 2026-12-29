@@ -1,4 +1,4 @@
-const healthUrl = process.env.BACKEND_HEALTH_URL ?? "http://localhost:8080/health";
+const healthUrl = process.argv[2] ?? process.env.BACKEND_HEALTH_URL ?? "http://localhost:8080/health";
 const timeoutMs = Number(process.env.HEALTH_TIMEOUT_MS ?? "60000");
 const pollMs = Number(process.env.HEALTH_POLL_MS ?? "1500");
 

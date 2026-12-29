@@ -7,7 +7,6 @@ import rehypeSanitize from "rehype-sanitize";
 import type { ReactNode } from "react";
 import { normalizeCvSectionHref, parseCvPdfChatLink } from "@/lib/cvChatLink";
 import { downloadCvPdfClient } from "@/lib/cvPdfDownload";
-import { publicApiBearer, publicApiUrl } from "@/lib/publicApi";
 
 type ChatAssistantMarkdownProps = {
   content: string;
@@ -135,7 +134,7 @@ function AssistantLink({
   const pdf = parseCvPdfChatLink(href);
   if (pdf) {
     return (
-      <PdfLinkButton fetchUrl={publicApiUrl(pdf.fetchPath)} lang={pdf.lang}>
+      <PdfLinkButton fetchUrl={pdf.fetchPath} lang={pdf.lang}>
         {children}
       </PdfLinkButton>
     );
@@ -175,7 +174,7 @@ function PdfLinkButton({
       type="button"
       className="inline cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-primary underline underline-offset-2 hover:opacity-90"
       onClick={() => {
-        void downloadCvPdfClient(fetchUrl, `cv-${lang}`, publicApiBearer() || undefined);
+        void downloadCvPdfClient(fetchUrl, `cv-${lang}`);
       }}
     >
       {children}

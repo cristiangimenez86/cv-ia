@@ -4,91 +4,95 @@ import { backendProxyAuthHeaders } from "@/lib/backend-proxy-auth";
 
 export const runtime = "nodejs";
 
+const MAX_BODY_BYTES = 128 * 1024;
+const UPSTREAM_TIMEOUT_MS = 80_000;
+const RESPONSE_HEADERS = [
+  "content-type",
+  "content-disposition",
+  "retry-after",
+] as const;
+const PDF_REQUEST_HEADERS = ["range", "if-range"] as const;
+const PDF_RESPONSE_HEADERS = ["accept-ranges", "content-range", "etag", "last-modified"] as const;
+
 type RouteContext = { params: Promise<{ path?: string[] }> };
+class BodyTooLarge extends Error {}
 
-async function proxy(request: NextRequest, context: RouteContext): Promise<NextResponse> {
-  const { path: segments } = await context.params;
-  const path = (segments ?? []).join("/");
-  const backend = getBackendBaseUrl();
-  const target = new URL(`${backend}/api/${path}`);
-  target.search = request.nextUrl.search;
+async function readChatBody(request: NextRequest, signal: AbortSignal) {
+  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
+    throw new BodyTooLarge();
+  }
+  if (!request.body) return undefined;
 
-  const headers = new Headers();
-  request.headers.forEach((value, key) => {
-    const k = key.toLowerCase();
-    if (["host", "connection", "transfer-encoding", "content-length"].includes(k)) {
-      return;
+  const body = new Uint8Array(MAX_BODY_BYTES);
+  let length = 0;
+  await request.body.pipeTo(new WritableStream<Uint8Array>({
+    write(chunk) {
+      if (length + chunk.byteLength > body.byteLength) throw new BodyTooLarge();
+      body.set(chunk, length);
+      length += chunk.byteLength;
+    },
+  }), { signal });
+  return body.slice(0, length).buffer;
+}
+
+async function proxy(request: NextRequest, context: RouteContext) {
+  const { path: segments = [] } = await context.params;
+  const path = segments.join("/");
+  const isCv = request.method === "GET" && path === "v1/cv";
+  const isChat = request.method === "POST" && path === "v1/chat/completions";
+  if (!isCv && !isChat) {
+    return NextResponse.json({ code: "not_found" }, { status: 404 });
+  }
+
+  const headers = new Headers(backendProxyAuthHeaders());
+  if (isCv) {
+    for (const name of PDF_REQUEST_HEADERS) {
+      const value = request.headers.get(name);
+      if (value !== null) headers.set(name, value);
     }
-    headers.set(key, value);
-  });
-
-  const serverAuth = backendProxyAuthHeaders();
-  if (
-    typeof serverAuth === "object" &&
-    serverAuth !== null &&
-    "Authorization" in serverAuth
-  ) {
-    headers.set(
-      "Authorization",
-      (serverAuth as { Authorization: string }).Authorization,
-    );
+  } else {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
+      return NextResponse.json({ code: "unsupported_media_type" }, { status: 415 });
+    }
+    if (request.headers.get("sec-fetch-site") === "cross-site") {
+      return NextResponse.json({ code: "forbidden" }, { status: 403 });
+    }
+    headers.set("content-type", contentType);
   }
 
-  const init: RequestInit = {
-    method: request.method,
-    headers,
-    cache: "no-store",
-  };
-
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    init.body = await request.arrayBuffer();
-  }
+  const target = new URL(isCv ? "/api/v1/cv" : "/api/v1/chat/completions", getBackendBaseUrl());
+  if (isCv) target.search = request.nextUrl.search;
+  const timeout = AbortSignal.timeout(UPSTREAM_TIMEOUT_MS);
+  const signal = AbortSignal.any([request.signal, timeout]);
 
   try {
-    const response = await fetch(target, init);
-    const body = await response.arrayBuffer();
-    const outHeaders = new Headers();
-    response.headers.forEach((value, key) => {
-      outHeaders.set(key, value);
+    const body = isChat ? await readChatBody(request, signal) : undefined;
+    const response = await fetch(target, {
+      method: request.method,
+      headers,
+      body,
+      signal,
+      cache: "no-store",
+      redirect: "error",
     });
-    return new NextResponse(body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: outHeaders,
-    });
-  } catch (err) {
-    console.error("[api proxy] backend unreachable:", err);
-    return NextResponse.json(
-      {
-        code: "backend_unreachable",
-        message:
-          "Could not connect to the backend. Is it running on port 8080? (Set BACKEND_INTERNAL_URL if not.)",
-      },
-      { status: 502 },
-    );
+
+    const outHeaders = new Headers({ "Cache-Control": "no-store" });
+    const allowedHeaders = isCv ? [...RESPONSE_HEADERS, ...PDF_RESPONSE_HEADERS] : RESPONSE_HEADERS;
+    for (const name of allowedHeaders) {
+      const value = response.headers.get(name);
+      if (value !== null) outHeaders.set(name, value);
+    }
+    return new NextResponse(response.body, { status: response.status, headers: outHeaders });
+  } catch (error) {
+    if (error instanceof BodyTooLarge) {
+      return NextResponse.json({ code: "request_too_large" }, { status: 413 });
+    }
+    if (timeout.aborted) {
+      return NextResponse.json({ code: "backend_timeout" }, { status: 504 });
+    }
+    return NextResponse.json({ code: "backend_unreachable" }, { status: 502 });
   }
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
-  return proxy(request, context);
-}
-
-export async function POST(request: NextRequest, context: RouteContext) {
-  return proxy(request, context);
-}
-
-export async function PUT(request: NextRequest, context: RouteContext) {
-  return proxy(request, context);
-}
-
-export async function PATCH(request: NextRequest, context: RouteContext) {
-  return proxy(request, context);
-}
-
-export async function DELETE(request: NextRequest, context: RouteContext) {
-  return proxy(request, context);
-}
-
-export async function OPTIONS(request: NextRequest, context: RouteContext) {
-  return proxy(request, context);
-}
+export { proxy as GET, proxy as POST };

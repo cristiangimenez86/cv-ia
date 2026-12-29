@@ -1,65 +1,169 @@
-import { Code2, Mail, MapPin, MessageCircle } from "lucide-react";
-import { NavLinks } from "@/components/NavLinks";
-import type { SiteConfig, Locale } from "@/lib/content/types";
-import { getLocalized } from "@/lib/content/types";
-import { getWhatsAppUrl } from "@/lib/profile";
+"use client";
+
+import { ArrowUpRight, Code2, Mail, MapPin, MessageCircle, PanelLeft, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { NavLinks, type NavItem } from "@/components/NavLinks";
+import type { Locale, ProfileLink } from "@/lib/content/types";
 import { LocaleToggle } from "@/components/LocaleToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { getWhatsAppUrl } from "@/lib/profile";
 
-type Props = {
-  config: SiteConfig;
-  locale: Locale;
-};
+const COMPACT_SIDEBAR_QUERY = "(max-width: 1024px)";
 
-function navLinkTitle(sectionId: string, locale: Locale, fallback?: string) {
-  if (sectionId === "core-skills") return locale === "es" ? "Habilidades" : "Skills";
-  return fallback ?? sectionId;
+function subscribeToCompactSidebar(update: () => void) {
+  const media = window.matchMedia(COMPACT_SIDEBAR_QUERY);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
 }
 
-export function Header({ config, locale }: Props) {
-  const profile = config.profile;
+function prefersCompactSidebar() {
+  return window.matchMedia(COMPACT_SIDEBAR_QUERY).matches;
+}
+
+type Props = {
+  locale: Locale;
+  name: string;
+  headline: string;
+  version: string;
+  email?: string;
+  phone?: string;
+  location?: string;
+  links: ProfileLink[];
+  navItems: NavItem[];
+};
+
+export function Header({ locale, name, headline, version, email, phone, location, links, navItems }: Props) {
   const es = locale === "es";
-  const navItems = [
-    { id: "inicio", title: es ? "Inicio" : "Home" },
-    ...config.navSections.map((id) => {
-      const section = config.requiredSections.find((item) => item.id === id);
-      return { id, title: navLinkTitle(id, locale, section?.title?.[locale]) };
-    }),
-  ];
+  const navigationLabel = es ? "Navegación del CV" : "CV navigation";
+  const menuId = useId();
+  const menu = useRef<HTMLDialogElement>(null);
+  const mobileBar = useRef<HTMLDivElement>(null);
+  const compactByDefault = useSyncExternalStore(subscribeToCompactSidebar, prefersCompactSidebar, () => false);
+  const [collapsedOverride, setCollapsedOverride] = useState<boolean | null>(null);
+  const collapsed = collapsedOverride ?? compactByDefault;
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const bar = mobileBar.current;
+    if (!bar) return;
+    const observer = new ResizeObserver(() => {
+      if (!bar.getClientRects().length) menu.current?.close();
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
+  const renderFooter = (onNavigate?: () => void) => (
+    <div className="cv-rail-bottom">
+      {(email || phone || location) && (
+        <>
+          <p className="cv-eyebrow cv-rail-contact-label">{es ? "Contacto directo" : "Direct contact"}</p>
+          <div className="cv-rail-contact">
+            {email && (
+              <a className="cv-rail-link" href={`mailto:${email}`} aria-label={es ? `Correo ${email}` : `Email ${email}`} title={email}>
+                <Mail size={15} strokeWidth={1.6} aria-hidden />
+                <span>{email}</span>
+              </a>
+            )}
+            {phone && (
+              <a className="cv-rail-link" href={getWhatsAppUrl(phone)} target="_blank" rel="noopener noreferrer"
+                aria-label={`WhatsApp ${phone}`} title={`WhatsApp ${phone}`}>
+                <MessageCircle size={15} strokeWidth={1.6} aria-hidden />
+                <span>{phone}</span>
+              </a>
+            )}
+            {location && (
+              <a className="cv-rail-link cv-rail-location" href="#contact" onClick={onNavigate}>
+                <MapPin size={15} strokeWidth={1.6} aria-hidden />
+                <span>{location}</span>
+              </a>
+            )}
+          </div>
+        </>
+      )}
+      {links.length > 0 && (
+        <div className="cv-rail-socials">
+          {links.map(({ label, href }) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+              {label} <ArrowUpRight size={13} strokeWidth={1.6} aria-hidden />
+            </a>
+          ))}
+        </div>
+      )}
+      <span className="cv-rail-footer">
+        <span className="cv-rail-footer-label">{es ? "CV · Español · " : "CV · English · "}</span>{version}
+      </span>
+    </div>
+  );
+
+  const renderRail = (control: ReactNode, onNavigate?: () => void) => (
+    <>
+      <div className="cv-rail-header">
+        <a className="cv-identity" href="#inicio" onClick={onNavigate} aria-label={es ? "Ir al inicio" : "Go to top"}>
+          <span className="cv-monogram" aria-hidden="true"><Code2 size={23} strokeWidth={1.6} /></span>
+          <span className="cv-identity-text"><strong>{name}</strong><small>{headline}</small></span>
+        </a>
+        {control}
+      </div>
+      <NavLinks navItems={navItems} label={navigationLabel} onNavigate={onNavigate} />
+      {renderFooter(onNavigate)}
+    </>
+  );
+
+  const desktopButtonLabel = collapsed
+    ? es ? "Ampliar menú" : "Expand navigation"
+    : es ? "Plegar menú" : "Collapse navigation";
+  const DesktopIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const closeMenu = () => menu.current?.close();
+  const closeMenuLabel = es ? "Cerrar menú" : "Close navigation";
+  const openMenuLabel = es ? "Abrir menú" : "Open navigation";
 
   return (
     <>
-      <aside className="cv-sidebar" aria-label={es ? "Navegación del CV" : "CV navigation"}>
-        <a className="cv-identity" href="#inicio" aria-label={es ? "Ir al inicio" : "Go to top"}>
-          <span className="cv-monogram" aria-hidden="true"><Code2 size={23} strokeWidth={1.6} /></span>
-          <span><strong>{profile?.fullName ?? config.projectName}</strong><small>Senior Software Engineer</small></span>
-        </a>
-        <div className="cv-rail-rule" />
-        <p className="cv-rail-label">{es ? "Explorar perfil" : "Explore profile"}</p>
-        <NavLinks navItems={navItems} />
-        <div className="cv-rail-bottom">
-          <div className="cv-rail-rule" />
-          <p className="cv-rail-label">{es ? "Contacto directo" : "Direct contact"}</p>
-          {profile && (
-            <div className="cv-rail-contact">
-              <a href={`mailto:${profile.email}`}><Mail size={15} aria-hidden /> <span>{profile.email}</span></a>
-              {profile.phone && <a href={getWhatsAppUrl(profile.phone)} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp: ${profile.phone}`}><MessageCircle size={15} aria-hidden /> <span>{profile.phone}</span></a>}
-              <a href="#contact"><MapPin size={15} aria-hidden /> <span>{getLocalized(profile.location, locale)}</span></a>
-            </div>
-          )}
-          <div className="cv-rail-socials">
-            {profile?.links.map((link) => <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}
-          </div>
-          <span className="cv-rail-footer">{es ? "CV · Español · 10.2026" : "CV · English · 10.2026"}</span>
-        </div>
+      <aside className="cv-sidebar" data-collapsed={collapsed} aria-label={navigationLabel}>
+        {renderRail(
+          <button type="button" className="cv-menu-button" aria-controls="cv-desktop-nav" aria-expanded={!collapsed}
+            aria-label={desktopButtonLabel} title={desktopButtonLabel} onClick={() => setCollapsedOverride(!collapsed)}>
+            <DesktopIcon size={18} strokeWidth={1.6} aria-hidden />
+          </button>,
+        )}
       </aside>
-      <div className="cv-mobile-bar">
-        <a href="#inicio" className="cv-mobile-brand"><span className="cv-monogram" aria-hidden="true"><Code2 size={20} strokeWidth={1.6} /></span><strong>{profile?.fullName ?? config.projectName}</strong></a>
+      <div className="cv-mobile-bar" ref={mobileBar}>
+        <button type="button" className="cv-menu-button" aria-label={openMenuLabel} title={openMenuLabel}
+          aria-controls={menuId} aria-haspopup="dialog" aria-expanded={menuOpen}
+          onClick={() => {
+            menu.current?.showModal();
+            setMenuOpen(Boolean(menu.current?.open));
+          }}>
+          <PanelLeft size={18} strokeWidth={1.6} aria-hidden />
+        </button>
         <div className="cv-mobile-controls">
           <ThemeToggle locale={locale} />
           <LocaleToggle currentLocale={locale} />
         </div>
       </div>
+      <dialog
+        id={menuId}
+        className="cv-mobile-menu"
+        aria-label={navigationLabel}
+        ref={menu}
+        onClose={() => setMenuOpen(false)}
+        onClick={event => {
+          if (event.target !== event.currentTarget) return;
+          const bounds = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < bounds.left || event.clientX > bounds.right
+            || event.clientY < bounds.top || event.clientY > bounds.bottom) closeMenu();
+        }}
+      >
+        <div className="cv-mobile-rail">
+          {renderRail(
+            <button type="button" className="cv-menu-button" aria-label={closeMenuLabel} title={closeMenuLabel} onClick={closeMenu}>
+              <X size={18} strokeWidth={1.6} aria-hidden />
+            </button>,
+            closeMenu,
+          )}
+        </div>
+      </dialog>
     </>
   );
 }

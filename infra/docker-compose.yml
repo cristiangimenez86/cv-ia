@@ -1,7 +1,4 @@
-# Optional stack env (Portainer → Stack → Environment):
-#   OPENAI_API_KEY, OPENAI_PROJECT_ID, OPENAI_ORG_ID, POSTGRES_PASSWORD, RAG_INGESTION_API_KEY
-#   BACKEND_API_ACCESS_TOKEN — optional; forwarded to ApiAccess__Token (api) and Next (cv) when using bearer gate
-
+# Set the required production credentials in the stack environment.
 services:
   proxy:
     image: nginx:alpine
@@ -11,43 +8,53 @@ services:
       - "8055:80"
     depends_on:
       - cv
-      - api
+    networks:
+      - edge
+    environment:
+      NGINX_TRUSTED_PROXY_CIDRS: ${NGINX_TRUSTED_PROXY_CIDRS:-}
     command:
       - /bin/sh
       - -c
       - |
+          set -efu
+          mkdir -p /etc/nginx/conf.d/realip
+          {
+              printf '%s\n' 'real_ip_header X-Forwarded-For;' 'real_ip_recursive on;'
+              for network in $$NGINX_TRUSTED_PROXY_CIDRS; do
+                  case "$$network" in
+                      *[!0-9A-Fa-f:./]*)
+                          printf '%s\n' 'Invalid entry in NGINX_TRUSTED_PROXY_CIDRS. Use IP addresses or CIDR ranges.' >&2
+                          exit 1
+                          ;;
+                  esac
+                  if printf '%s\n' "$$network" | grep -Eq '/0+$$'; then
+                      printf '%s\n' 'NGINX_TRUSTED_PROXY_CIDRS must identify specific ingress proxies.' >&2
+                      exit 1
+                  fi
+                  printf 'set_real_ip_from %s;\n' "$$network"
+              done
+          } >/etc/nginx/conf.d/realip/ingress.conf
           cat <<'EOF' >/etc/nginx/conf.d/default.conf
+          include /etc/nginx/conf.d/realip/*.conf;
+          map $$uri $$chat_rate_key {
+              default "";
+              /api/v1/chat/completions $$binary_remote_addr;
+          }
+          limit_req_zone $$chat_rate_key zone=cv_chat:1m rate=20r/m;
           server {
               listen 80;
               server_name _;
+              client_max_body_size 128k;
+              proxy_read_timeout 85s;
 
               location / {
+                  limit_req zone=cv_chat burst=20 nodelay;
+                  limit_req_status 429;
                   proxy_pass http://cv:80;
                   proxy_http_version 1.1;
                   proxy_set_header Host $$host;
                   proxy_set_header X-Real-IP $$remote_addr;
-                  proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
-                  proxy_set_header X-Forwarded-Proto $$scheme;
-                  proxy_set_header Upgrade $$http_upgrade;
-                  proxy_set_header Connection "upgrade";
-              }
-
-              location = /health {
-                  proxy_pass http://api:8080/health;
-                  proxy_http_version 1.1;
-                  proxy_set_header Host $$host;
-                  proxy_set_header X-Real-IP $$remote_addr;
-                  proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
-                  proxy_set_header X-Forwarded-Proto $$scheme;
-              }
-
-              # /api/* via Next so Route Handlers can attach BACKEND_API_ACCESS_TOKEN to the .NET API.
-              location /api/ {
-                  proxy_pass http://cv:80;
-                  proxy_http_version 1.1;
-                  proxy_set_header Host $$host;
-                  proxy_set_header X-Real-IP $$remote_addr;
-                  proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-For $$remote_addr;
                   proxy_set_header X-Forwarded-Proto $$scheme;
               }
           }
@@ -60,10 +67,12 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    networks:
+      - edge
+      - application
     environment:
-      # Next /api/* proxy target on the Docker network
       BACKEND_INTERNAL_URL: http://api:8080
-      BACKEND_API_ACCESS_TOKEN: ${BACKEND_API_ACCESS_TOKEN:-}
+      BACKEND_API_ACCESS_TOKEN: ${BACKEND_API_ACCESS_TOKEN:?Set BACKEND_API_ACCESS_TOKEN}
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/en"]
       interval: 30s
@@ -78,23 +87,28 @@ services:
     depends_on:
       pgvector:
         condition: service_healthy
+    networks:
+      - application
+      - database
+      - egress
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
-      ApiAccess__Token: ${BACKEND_API_ACCESS_TOKEN:-}
-      # SSL Mode=Disable: typical for Postgres in Docker; avoids Npgsql SSL negotiation issues.
-      ConnectionStrings__Rag: Host=pgvector;Port=5432;Database=cvia;Username=cvia;Password=${POSTGRES_PASSWORD:-cvia};SSL Mode=Disable
-      # Set true only when pgvector is up and migrated; /health checks DB when enabled.
+      ApiAccess__Token: ${BACKEND_API_ACCESS_TOKEN:?Set BACKEND_API_ACCESS_TOKEN}
+      ConnectionStrings__Rag: ${RAG_CONNECTION_STRING:-Host=pgvector;Port=5432;Database=cvia;Username=cvia}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       Rag__IngestionApiKey: ${RAG_INGESTION_API_KEY:-}
-      OpenAiChat__ApiKey: ${OPENAI_API_KEY}
-      OpenAiChat__OpenAiProjectId: ${OPENAI_PROJECT_ID}
+      OpenAiChat__ApiKey: ${OPENAI_API_KEY:?Set OPENAI_API_KEY}
+      OpenAiChat__OpenAiProjectId: ${OPENAI_PROJECT_ID:-}
       OpenAiChat__OpenAiOrganizationId: ${OPENAI_ORG_ID:-}
-    ports:
-      - "8056:8080"
+      # Nginx enforces the client rate; the API sees the frontend's address.
+      OpenAiChat__RateLimiting__PermitLimit: ${CHAT_PROXY_REQUESTS_PER_MINUTE:-60}
+      OpenAiChat__RateLimiting__MaxConcurrentRequests: ${CHAT_MAX_CONCURRENT_REQUESTS:-3}
+      OpenAiChat__RateLimiting__MaxRequestsPerDay: ${CHAT_MAX_REQUESTS_PER_DAY:-500}
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1"]
       interval: 30s
-      timeout: 10s
+      timeout: 3s
       retries: 3
       start_period: 10s
 
@@ -102,12 +116,12 @@ services:
     image: pgvector/pgvector:pg16
     container_name: cv-ia-pgvector
     restart: unless-stopped
+    networks:
+      - database
     environment:
       POSTGRES_DB: cvia
       POSTGRES_USER: cvia
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cvia}
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cvia -d cvia"]
       interval: 5s
@@ -118,3 +132,11 @@ services:
 
 volumes:
   pgvector-data:
+
+networks:
+  edge:
+  application:
+    internal: true
+  database:
+    internal: true
+  egress:

@@ -9,20 +9,14 @@ type CvPdfDownloadButtonProps = {
   /** Absolute path on same origin (e.g. `/api/v1/cv?lang=en`) or full URL to the API. */
   fetchUrl: string;
   locale: Locale;
-  /** When `fetchUrl` points at the public API host, optional bearer (typically `NEXT_PUBLIC_API_ACCESS_TOKEN`). */
-  accessToken?: string;
   /** Visual variant: full-width card button or compact header control. */
   variant: "profile" | "header";
   downloadLabel: string;
 };
 
-/**
- * Programmatic PDF download so `Authorization: Bearer` can be sent (not possible with raw `<a href>` to another origin).
- */
 export function CvPdfDownloadButton({
   fetchUrl,
   locale,
-  accessToken = "",
   variant,
   downloadLabel,
 }: CvPdfDownloadButtonProps) {
@@ -34,11 +28,11 @@ export function CvPdfDownloadButton({
     }
     setBusy(true);
     try {
-      await downloadCvPdfClient(fetchUrl, `cv-${locale}`, accessToken);
+      await downloadCvPdfClient(fetchUrl, `cv-${locale}`);
     } finally {
       setBusy(false);
     }
-  }, [busy, fetchUrl, accessToken, locale]);
+  }, [busy, fetchUrl, locale]);
 
   if (variant === "profile") {
     return (

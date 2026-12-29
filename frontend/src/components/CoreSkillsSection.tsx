@@ -25,9 +25,9 @@ export function CoreSkillsSection({ section }: CoreSkillsSectionProps) {
             <article key={i} className="cv-skill">
               <div className="cv-skill-top">
                 <span className="cv-skill-icon"><Icon size={20} strokeWidth={1.6} aria-hidden /></span>
-                <span className="cv-skill-number">{String(i + 1).padStart(2, "0")}</span>
+                <h3>{group.title}</h3>
+                <span className="cv-skill-number" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               </div>
-              <h3>{group.title}</h3>
               <p>{group.skills.join(", ")}</p>
             </article>
           );

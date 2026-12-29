@@ -48,6 +48,17 @@ public sealed class ApiScaffoldTests : IClassFixture<StubOpenAiWebApplicationFac
     }
 
     [Fact]
+    public async Task ChatController_ShouldReturnBadRequest_OnEmptyMessages()
+    {
+        using var response = await _client.PostAsJsonAsync("/api/v1/chat/completions", new ChatRequestDto("en", []));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.Equal("invalid_request", error?.Code);
+        Assert.Contains("at least one message", error?.Message);
+    }
+
+    [Fact]
     public async Task ChatController_ShouldReturnOpenApiCompatibleShape()
     {
         var request = new ChatRequestDto(

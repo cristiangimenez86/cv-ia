@@ -4,6 +4,7 @@ using CvIa.Application.Contracts;
 using CvIa.Application.Rag;
 using CvIa.Domain.Rag;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.Extensions.Options;
 
 namespace CvIa.Api.Controllers;
@@ -17,6 +18,7 @@ public sealed class InternalRagController(
     ILogger<InternalRagController> logger) : ControllerBase
 {
     [HttpPost("reindex")]
+    [RequestTimeout("RagIngestion")]
     public async Task<IActionResult> Reindex([FromBody] ReindexRequestDto? body, CancellationToken cancellationToken)
     {
         var options = ragOptions.Value;

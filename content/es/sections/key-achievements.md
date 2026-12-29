@@ -1,7 +1,5 @@
 - Migré múltiples servicios desde Azure Functions a una arquitectura de workers con Azure Service Bus, habilitando despliegues nativos en Kubernetes.
-- Desarrollé una integración de pagos de punta a punta como único desarrollador, guiando el código generado con IA mediante especificaciones aprobadas y revisión por etapas.
 - Lideré un sistema de generación de tarjetas virtuales (AMEX/Mastercard) de punta a punta, con foco en seguridad y escalabilidad.
-- Implementé Azure Key Vault y Auth0 para robustecer autenticación y gestión de secretos.
 - Integré 300 locales de Burger King al ecosistema existente con un hosted service en .NET y validaciones de negocio.
-- Mejoré el rendimiento de una aplicación crítica en ~30% y llevé la cobertura de pruebas unitarias a ~80%.
+- Mejoré el rendimiento de una aplicación de Dell en aproximadamente un 30 % y llevé la cobertura de pruebas unitarias a cerca del 80 %.
 - Reduje incidencias de conectividad en una aplicación de alto tráfico (~40%) y aumenté el feedback positivo en tiendas de aplicaciones (~20%).

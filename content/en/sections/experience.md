@@ -3,16 +3,16 @@
 
 **Project:** Payment Processing
 
-**Context:** Payment processing platform with business-critical integrations.
+**Context:** Platform that processes payments and connects to the systems needed to complete transactions.
 
-**Responsibility:** I develop payment processing integrations and AI-enabled features. Within PayRetailers' internal OpenSpec-based AI SDLC, I take part in validating functional requirements with Product and Finance, reviewing technical design with Development and architecture, and preparing deployment with Infrastructure.
+**Responsibility:** I develop payment processing integrations and AI-enabled features. Within PayRetailers’ internal AI-assisted development process (AI SDLC) based on OpenSpec, I validate functional requirements with Product and Finance, consult Architecture on the technical design, and prepare for deployment with Infrastructure.
 
 **Achievements:**
 - Successfully migrated multiple services from Azure Functions to Service Bus–based worker architecture, enabling Kubernetes-native deployments.
-- Delivered a payment integration end to end as the sole developer, using requirements and design documented in the internal OpenSpec-based AI SDLC to guide AI-assisted implementation and review code at each stage.
+- Owned the end-to-end technical delivery of a payment integration as the sole developer. I implemented the solution using AI-generated code based on functional and technical specifications in OpenSpec and validated each stage.
 - Took part in provisioning infrastructure with Terraform and deploying to DEV and STG; I tested the solution in DEV and fixed issues. The QA team ran AI-generated automated tests based on the initial documents before production deployment.
 
-**Technologies:** .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform
+**Technologies:** .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform, MongoDB
 
 
 ## Full Stack .NET Core Developer — Travelport
@@ -47,7 +47,7 @@ Career break dedicated to upskilling in frontend technologies, including Angular
 **Responsibility:** Led the integration by building a .NET 7 hosted service to ingest data, validate business rules, and call internal APIs with reliable data flow.
 
 **Achievements:**
-- Delivered the project under tight deadlines while maintaining high reliability and production readiness.
+- Delivered a stable, production-ready solution on a tight deadline.
 - Helped introduce Agile practices with the client, improving planning and delivery predictability.
 
 **Technologies:** .NET 7, SQL Server, Entity Framework, Background Services
@@ -58,12 +58,12 @@ Career break dedicated to upskilling in frontend technologies, including Angular
 
 **Project:** Dell
 
-**Context:** Critical enterprise application with clear opportunities for technical improvement.
+**Context:** Enterprise application with clear opportunities for technical improvement.
 
-**Responsibility:** Played a key role in refactoring one of Dell's most critical applications to improve code quality and overall performance.
+**Responsibility:** Played a key role in refactoring a Dell application to improve code quality and performance.
 
 **Achievements:**
-- Enhanced application performance by 30% through code optimization and refactoring.
+- Optimised and refactored the code, improving readability and increasing application performance by 30%.
 - Achieved 80% test coverage by writing missing unit tests.
 
 **Technologies:** .NET Core 3.1, Microservices Architecture, Oracle, xUnit, Moq
@@ -75,7 +75,7 @@ Career break dedicated to upskilling in frontend technologies, including Angular
 Delivered end-to-end improvements across multiple .NET applications, focusing on modernization, performance, and production stability.
 
 **Achievements:**
-- Migrated 5+ legacy applications to modern architectures and deployment practices, reducing technical debt and simplifying ongoing maintenance.
+- Migrated more than five legacy applications to modern architectures and updated their deployment processes. This reduced technical debt and simplified maintenance.
 - Built REST APIs and backend services in .NET Core for clients across different industries, delivering production-ready solutions.
 
 **Technologies:** .NET Framework, .NET Core, SQL Server, Entity Framework, REST APIs
@@ -147,11 +147,13 @@ Enhanced a high-traffic application with thousands of active users by adding new
 
 **Project:** Tenaris - Dispatch Planning
 
-Developed a system for managing dispatched baskets, transport types, and notifications.
+**Context:** Logistics system for distributing steel pipes from the factory, primarily by ship and also by truck. It planned routes, allocated cargo to vehicles and vessels, and tracked deliveries.
+
+**Responsibility:** I was part of the team that developed the backend for Tenaris’s steel pipe distribution system.
 
 **Achievements:**
-- Improved user ability to view and modify critical information in real-time.
-- Streamlined business processes and reduced manual errors.
+- Contributed to backend improvements that let users view and update dispatch information for sea and road shipments in real time.
+- Worked with the backend team on improvements that streamlined dispatch planning and delivery tracking and helped reduce manual errors.
 
 **Technologies:** ASP.NET MVC 3, WCF Services, Entity Framework, SQL Server
 

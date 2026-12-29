@@ -5,6 +5,11 @@ namespace CvIa.Application;
 /// <summary>Builds trimmed chat message payloads (system + user/assistant window) for OpenAI (or compatible) APIs.</summary>
 public interface IOpenAiChatPromptBuilder
 {
+    IReadOnlyList<OpenAiChatMessagePayload> BuildScopeMessages(IReadOnlyList<ChatMessageDto> messages, string lang);
+
+    /// <summary>Recognizes complete, unambiguous interview messages when the scope model declines them.</summary>
+    bool IsStandaloneInterviewMessage(string message, string lang);
+
     IReadOnlyList<OpenAiChatMessagePayload> BuildMessages(IReadOnlyList<ChatMessageDto> messages, string lang);
 
     /// <summary>

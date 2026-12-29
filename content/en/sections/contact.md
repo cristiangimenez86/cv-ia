@@ -4,4 +4,3 @@
 - LinkedIn: https://www.linkedin.com/in/cristiangimenez86/
 - GitHub: https://github.com/cristiangimenez86/cv-ia
 - Location: Barcelona, Spain · Remote · Hybrid
-- Preferences: .NET, React, Cloud-native architectures, Microservices, AI-powered systems

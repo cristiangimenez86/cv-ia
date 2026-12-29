@@ -31,6 +31,8 @@ CV sections (`CvMarkdownSectionIds` + `content/{lang}/sections/*.md`) are read *
 
 When RAG is enabled (`Rag:Enabled=true`) the chat pipeline retrieves **top-K** chunks from PostgreSQL/pgvector (scoped by `lang`) and uses those chunks as primary grounding context. If retrieval is empty or RAG is disabled/unavailable, the pipeline falls back to `CvMarkdownContentStore` (full markdown) so chat remains operable.
 
+Retrieval runs in parallel with the scope check to reduce latency. Its result is used only when the question is accepted unchanged. If the scope check declines the message, retrieval is cancelled; if it keeps only part of it, retrieval runs again with the accepted text.
+
 Indexing and reindexing are executed via the internal operator endpoint `POST /internal/v1/rag/reindex` (direct API access only; not through the public proxy).
 
 ## Tests

@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
-const HEALTH_URL = `${API_BASE_URL}/health`;
+const HEALTH_URL = "/health";
 
 const POLL_INTERVAL_MS = 15000;
 const REQUEST_TIMEOUT_MS = 3000;

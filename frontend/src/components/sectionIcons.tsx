@@ -1,12 +1,12 @@
 import {
   Award,
   BadgeCheck,
-  Briefcase,
-  Code2,
+  BriefcaseBusiness,
+  CodeXml,
   GraduationCap,
   Languages,
   Mail,
-  User,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,10 +17,10 @@ import {
  * to an icon-less heading (see `SectionHeading`).
  */
 export const SECTION_ICONS: Record<string, LucideIcon> = {
-  about: User,
-  "core-skills": Code2,
+  about: UserRound,
+  "core-skills": CodeXml,
   "key-achievements": Award,
-  experience: Briefcase,
+  experience: BriefcaseBusiness,
   education: GraduationCap,
   certifications: BadgeCheck,
   languages: Languages,
@@ -39,22 +39,13 @@ type SectionHeadingProps = {
  * SECTION_ICONS, only the h2 is rendered (backwards compatible).
  */
 export function SectionHeading({ id, title, className = "" }: SectionHeadingProps) {
-  const labels: Record<string, [string, string]> = {
-    about: ["01 / Perfil", "01 / Profile"],
-    "core-skills": ["02 / Herramientas", "02 / Tools"],
-    experience: ["03 / Trayectoria", "03 / Career"],
-    "key-achievements": ["04 / Logros", "04 / Highlights"],
-    education: ["05 / Formación", "05 / Education"],
-    certifications: ["06 / Certificaciones", "06 / Credentials"],
-    languages: ["07 / Idiomas", "07 / Languages"],
-    contact: ["08 / Contacto", "08 / Contact"],
-  };
-  const spanishTitles = new Set(["Sobre mí", "Habilidades", "Logros", "Experiencia", "Educación", "Certificaciones", "Idiomas", "Contacto"]);
-  const label = labels[id]?.[spanishTitles.has(title) ? 0 : 1] ?? "CV";
+  const Icon = SECTION_ICONS[id];
   return (
     <div className={`cv-section-heading ${className}`}>
-      <span className="cv-eyebrow" aria-hidden="true">{label}</span>
-      <h2>{title}</h2>
+      <h2>
+        {Icon && <Icon className="cv-section-icon" strokeWidth={1.6} aria-hidden />}
+        {title}
+      </h2>
     </div>
   );
 }

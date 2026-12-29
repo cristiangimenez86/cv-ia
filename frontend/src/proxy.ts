@@ -17,12 +17,9 @@ import {
  *    redirect to `/<locale>`. Response carries `Vary: Accept-Language, Cookie`
  *    and `Cache-Control: private, no-cache` so shared caches never pin the
  *    wrong target.
- * 2. **Locale-aware `<html lang>` (`/es`, `/en`, and their subpaths)**:
- *    forward an `x-locale` request header that `app/layout.tsx` reads to
- *    render `<html lang={locale}>`. This preserves the existing ATS / SEO
- *    guarantees from `ats-ssg-cv-guardrails`.
+ * 2. Set the locale and nonce-based CSP for the app layout, including 404s.
  *
- * API routes, `/_next/*`, and static assets are excluded via the `matcher`.
+ * API routes, health, and Next.js internals are excluded via the matcher.
  */
 export function proxy(request: NextRequest): NextResponse {
   const pathname = request.nextUrl.pathname;
@@ -31,7 +28,7 @@ export function proxy(request: NextRequest): NextResponse {
     return redirectFromRoot(request);
   }
 
-  return propagateLocaleHeader(pathname);
+  return applyPageHeaders(request, pathname);
 }
 
 function redirectFromRoot(request: NextRequest): NextResponse {
@@ -58,14 +55,35 @@ function redirectFromRoot(request: NextRequest): NextResponse {
   return response;
 }
 
-function propagateLocaleHeader(pathname: string): NextResponse {
+function applyPageHeaders(request: NextRequest, pathname: string): NextResponse {
   const segment = pathname.split("/")[1] ?? "";
   const locale: SupportedLocale = isSupportedLocale(segment)
     ? segment
     : DEFAULT_LOCALE;
 
-  const response = NextResponse.next();
-  response.headers.set("x-locale", locale);
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const isDev = process.env.NODE_ENV === "development";
+  const policy = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+  ].join("; ");
+
+  const headers = new Headers(request.headers);
+  headers.set("x-locale", locale);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", policy);
+
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", policy);
+  response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
@@ -74,5 +92,5 @@ function isSupportedLocale(value: string): value is SupportedLocale {
 }
 
 export const config = {
-  matcher: ["/", "/es", "/en", "/es/:path*", "/en/:path*"],
+  matcher: ["/((?!api/|_next/|health$).*)"],
 };

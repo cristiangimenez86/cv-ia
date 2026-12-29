@@ -1,35 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Home } from "lucide-react";
 import { SECTION_ICONS } from "@/components/sectionIcons";
 
-type NavItem = { id: string; title: string };
+export type NavItem = { id: string; title: string };
 
-export function NavLinks({ navItems }: { navItems: NavItem[] }) {
-  const [activeId, setActiveId] = useState(navItems[0]?.id ?? "inicio");
+type Props = {
+  navItems: NavItem[];
+  label: string;
+  onNavigate?: () => void;
+};
+
+export function NavLinks({ navItems, label, onNavigate }: Props) {
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
     let frame = 0;
-    const update = () => {
+    function update() {
       frame = 0;
-      let next = navItems[0]?.id ?? "inicio";
-      for (const item of navItems) {
-        const element = document.getElementById(item.id);
-        if (element && element.getBoundingClientRect().top <= 180) next = item.id;
+      let nearest: string | null = null;
+      let nearestTop = -Infinity;
+      for (const { id } of navItems) {
+        const element = document.getElementById(id);
+        if (!element) continue;
+        const top = element.getBoundingClientRect().top;
+        if (top <= 155 && top > nearestTop) {
+          nearest = id;
+          nearestTop = top;
+        }
       }
-      setActiveId(next);
-    };
-    const schedule = () => {
+      if (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+        nearest = navItems.at(-1)?.id ?? nearest;
+      }
+      setActiveId(nearest);
+    }
+
+    function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
-    };
+    }
+
     schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("hashchange", schedule);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("hashchange", schedule);
@@ -37,20 +52,25 @@ export function NavLinks({ navItems }: { navItems: NavItem[] }) {
   }, [navItems]);
 
   return (
-    <nav className="cv-nav" aria-label="CV sections">
-      {navItems.map((item) => {
-        const Icon = item.id === "inicio" ? Home : SECTION_ICONS[item.id];
+    <nav id={onNavigate ? undefined : "cv-desktop-nav"} className="cv-nav" aria-label={label}>
+      {navItems.map(({ id, title }) => {
+        const Icon = SECTION_ICONS[id];
         return (
-          <Link
-            key={item.id}
-            href={`#${item.id}`}
-            onClick={() => setActiveId(item.id)}
-            aria-current={activeId === item.id ? "location" : undefined}
-            className={`cv-nav-link ${activeId === item.id ? "is-active" : ""}`}
+          <a
+            key={id}
+            href={`#${id}`}
+            onClick={() => {
+              setActiveId(id);
+              onNavigate?.();
+            }}
+            aria-current={activeId === id ? "location" : undefined}
+            aria-label={title}
+            title={title}
+            className="cv-nav-link"
           >
             {Icon && <Icon size={18} strokeWidth={1.6} aria-hidden />}
-            {item.title}
-          </Link>
+            <span>{title}</span>
+          </a>
         );
       })}
     </nav>

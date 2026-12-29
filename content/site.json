@@ -1,5 +1,6 @@
 {
   "projectName": "CV",
+  "version": "01.2027",
   "defaultLocale": "en",
   "languages": ["es", "en"],
   "sectionsOrder": [
@@ -72,8 +73,9 @@
   ],
   "navSections": [
     "about",
-    "core-skills",
     "experience",
+    "key-achievements",
+    "core-skills",
     "education",
     "contact"
   ],

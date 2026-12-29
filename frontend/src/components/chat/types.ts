@@ -7,6 +7,7 @@ export interface ChatMessage {
   role: MessageRole;
   content: string;
   createdAt: Date;
+  localOnly?: boolean;
 }
 
 /** Suggestion chip shown before first message. */

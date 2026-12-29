@@ -45,9 +45,7 @@ export function loadSiteConfig(contentDir?: string): SiteConfig {
   return config;
 }
 
-type SectionFrontmatter = {
-  kpis?: SectionKpi[];
-};
+type SectionFrontmatter = Pick<SectionContent, "intro" | "focusAreas" | "kpis">;
 
 type ParsedSection = {
   body: string;
@@ -71,10 +69,7 @@ function splitFrontmatter(raw: string): { fmBlock: string; body: string } {
 }
 
 /**
- * Tiny YAML-ish frontmatter parser tailored to our schema (kpis list).
- * Supports `key: value` scalars and a `kpis:` list of `{ value, caption }`
- * objects authored as `- value: "+25%"\n  caption: improved efficiency`.
- * Anything not recognized is ignored on purpose — keep the surface small.
+ * Reads the profile intro, focus areas, and structured metrics from frontmatter.
  */
 function parseFrontmatter(fmBlock: string): SectionFrontmatter {
   if (!fmBlock.trim()) return {};
@@ -94,6 +89,23 @@ function parseFrontmatter(fmBlock: string): SectionFrontmatter {
       continue;
     }
     const [, key, rest] = keyMatch;
+
+    if (key === "intro" && rest.trim()) {
+      meta.intro = unquote(rest);
+    }
+
+    if (key === "focusAreas" && !rest.trim()) {
+      const focusAreas: string[] = [];
+      i += 1;
+      while (i < lines.length) {
+        const entry = lines[i].match(/^\s+-\s+(.+)$/);
+        if (!entry) break;
+        focusAreas.push(unquote(entry[1]));
+        i += 1;
+      }
+      if (focusAreas.length) meta.focusAreas = focusAreas;
+      continue;
+    }
 
     if (key === "kpis" && !rest.trim()) {
       const items: SectionKpi[] = [];
@@ -183,7 +195,7 @@ export function loadSectionsForLocale(
       id,
       title: getSectionTitle(config, id, locale),
       body: parsed.body,
-      kpis: parsed.meta.kpis,
+      ...parsed.meta,
     };
   });
 }

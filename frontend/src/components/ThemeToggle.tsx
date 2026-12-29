@@ -110,13 +110,14 @@ export function ThemeToggle({ locale }: Props) {
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
         >
+          <span className="cv-palette-current" aria-hidden="true" />
           <ChevronDown size={14} aria-hidden className={open ? "is-open" : ""} />
         </button>
       </div>
       {open && (
         <div ref={panel} id={panelId} className="cv-palette-popover" role="dialog" aria-labelledby={`${panelId}-title`}>
           <fieldset className="cv-palette-options">
-            <legend id={`${panelId}-title`}>{es ? "Color de acento" : "Accent color"}</legend>
+            <legend id={`${panelId}-title`}>{es ? "Paleta de colores" : "Color palette"}</legend>
             {COLOR_PALETTES.map((option) => (
               <label key={option.id} className={`cv-palette-option${palette === option.id ? " is-selected" : ""}`}>
                 <input

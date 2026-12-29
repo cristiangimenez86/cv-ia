@@ -1,10 +1,11 @@
-"""Generate the two-page CV PDFs from the text in the approved source PDFs."""
+"""Generate the designed, two-page CV PDFs from the shared CV content."""
 
 from __future__ import annotations
 
 import argparse
 from html import escape
 from pathlib import Path
+from shutil import copyfile
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
@@ -14,6 +15,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
+
+from cv_markdown import SITE_CONFIG, experience, profile_copy, section_text, list_items, skills as read_skills
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,7 +80,7 @@ def section(c: canvas.Canvas, number: str, title: str, y: float) -> float:
     c.setFont("SegoeBold", 7.3)
     c.drawString(MARGIN, y - 7, f"{number} / {title.upper()}")
     line(c, MARGIN, y - 14, PAGE_W - MARGIN)
-    return y - 23
+    return y - 19
 
 
 def bullet(c: canvas.Canvas, text: str, x: float, top: float,
@@ -123,14 +126,14 @@ def header(c: canvas.Canvas, data: dict, second: bool = False) -> float:
     c.linkURL("https://www.linkedin.com/in/cristiangimenez86", (MARGIN, top - 28, MARGIN + 160, top - 14), relative=0)
     c.linkURL("https://github.com/cristiangimenez86", (MARGIN + 166, top - 28, MARGIN + 340, top - 14), relative=0)
     c.linkURL("https://cv.cristiangimenez.com", (MARGIN + 344, top - 28, PAGE_W - MARGIN, top - 14), relative=0)
-    return top - 36
+    return top - 31
 
 
 def footer(c: canvas.Canvas, data: dict, page: int) -> None:
     line(c, MARGIN, 31, PAGE_W - MARGIN)
     c.setFillColor(SUBTLE)
     c.setFont("Segoe", 7)
-    c.drawString(MARGIN, 19, f'Cristian Gimenez  /  {data["role"]}')
+    c.drawString(MARGIN, 19, f'Cristian Gimenez  /  {data["role"]}  ·  {SITE_CONFIG["version"]}')
     c.setFillColor(COPPER)
     c.setFont("SegoeBold", 7)
     c.drawRightString(PAGE_W - MARGIN, 19, f"{page} / 2")
@@ -140,11 +143,12 @@ def achievements(c: canvas.Canvas, items: list[str], y: float) -> float:
     col_gap = 18
     col_w = (WIDTH - col_gap) / 2
     row_top = y
-    for row in range(2):
+    for start in range(0, len(items), 2):
         bottoms = []
-        for col in range(2):
-            index = row * 2 + col
-            bottoms.append(bullet(c, items[index], MARGIN + col * (col_w + col_gap), row_top, col_w, 8.6, 11.7))
+        row = items[start:start + 2]
+        for col, item in enumerate(row):
+            width = WIDTH if len(row) == 1 else col_w
+            bottoms.append(bullet(c, item, MARGIN + col * (col_w + col_gap), row_top, width, 8.6, 11.7))
         row_top = min(bottoms) - 7
     return row_top - 2
 
@@ -154,7 +158,8 @@ def skills(c: canvas.Canvas, data: dict, y: float) -> float:
     gap = 11
     pad = 12
     col_w = (WIDTH - gap) / 2
-    columns = [entries[:4], entries[4:]]
+    middle = (len(entries) + 1) // 2
+    columns = [entries[:middle], entries[middle:]]
     measured = []
     for column in columns:
         height = pad
@@ -198,22 +203,24 @@ def tag_row(c: canvas.Canvas, tags: list[str], y: float, x: float = MARGIN,
     return bottom - 18
 
 
-def job(c: canvas.Canvas, item: dict, y: float, compact: bool = False) -> float:
+def job(c: canvas.Canvas, item: dict, y: float, compact: bool = False, *, skip_lead_bullet: bool = False) -> float:
     c.setFillColor(INK)
     c.setFont("SegoeBold", 10.0 if not compact else 9.5)
     c.drawString(MARGIN, y - 9, item["title"])
     c.setFillColor(SUBTLE)
     c.setFont("SegoeBold", 7.5)
     c.drawRightString(PAGE_W - MARGIN, y - 8, clean(item["date"]))
-    y -= 15
+    y -= 14 if compact else 15
     c.setFillColor(COPPER)
     c.setFont("SegoeBold", 8.1)
     c.drawString(MARGIN, y - 7, item["company"])
-    y -= 13
+    y -= 12 if compact else 13
     if item.get("context"):
-        y = text_block(c, item["context"], MARGIN, y, WIDTH, 8.0, 11.0, MUTED, italic=True) - 3
-    for point in item["bullets"]:
-        y = bullet(c, point, MARGIN, y, WIDTH, 8.7, 11.8) - 4
+        y = text_block(c, item["context"], MARGIN, y, WIDTH, 8.0, 10.8, MUTED, italic=True) - 2
+    if item.get("responsibility"):
+        y = text_block(c, item["responsibility"], MARGIN, y, WIDTH, 8.0, 10.8, MUTED) - 3
+    for point in item["bullets"][1 if skip_lead_bullet else 0:]:
+        y = bullet(c, point, MARGIN, y, WIDTH, 8.7, 11.0 if compact else 11.8) - 3
     if item.get("tags"):
         y = tag_row(c, item["tags"], y - 1)
     return y - (4 if compact else 10)
@@ -236,13 +243,13 @@ def ust_job(c: canvas.Canvas, item: dict, y: float) -> float:
         c.setFont("SegoeBold", 8.5)
         c.drawString(MARGIN, y - 7, project["name"])
         y -= 11
-        y = text_block(c, project["context"], MARGIN, y, WIDTH, 8.0, 10.8, MUTED, italic=True) - 3
+        y = text_block(c, project["context"], MARGIN, y, WIDTH, 8.0, 10.8, MUTED, italic=True) - 2
         for point in project["bullets"]:
-            y = bullet(c, point, MARGIN, y, WIDTH, 8.6, 11.7) - 3
+            y = bullet(c, point, MARGIN, y, WIDTH, 8.6, 11.0) - 2
         if project.get("tags"):
             y = tag_row(c, project["tags"], y)
         else:
-            y -= 4
+            y -= 2
     return y - 4
 
 
@@ -257,8 +264,8 @@ def earlier_roles(c: canvas.Canvas, items: list[dict], y: float) -> float:
         c.setFont("Segoe", 7.7)
         date_x = MARGIN + 16 + pdfmetrics.stringWidth(item["company"], "SegoeBold", 8.5)
         c.drawString(date_x, y - 8, clean(item["meta"]))
-        y -= 13
-        y = text_block(c, item["description"], MARGIN + 11, y, WIDTH - 11, 8.5, 11.3, MUTED) - 2
+        y -= 12
+        y = text_block(c, item["description"], MARGIN + 11, y, WIDTH - 11, 8.5, 10.6, MUTED) - 2
     return y
 
 
@@ -295,45 +302,56 @@ def languages(c: canvas.Canvas, values: list[tuple[str, str]], y: float) -> floa
     return y - 16
 
 
+projects = {locale: experience(locale) for locale in ("en", "es")}
+profiles = {locale: profile_copy(locale) for locale in ("en", "es")}
+
+
+def featured_job(locale: str, project: str, title: str, date: str, company: str) -> dict:
+    entry = projects[locale][project]
+    return {
+        "title": title,
+        "date": date,
+        "company": company,
+        "context": entry["context"],
+        "responsibility": entry["responsibility"] if project == "Payment Processing" else "",
+        "bullets": entry["bullets"],
+        "tags": entry["tags"],
+    }
+
+
+def ust_projects(locale: str) -> list[dict]:
+    burger_king = "RB Iberia (Burger King Portugal & Spain)"
+    stores = projects[locale][burger_king]
+    dell = projects[locale]["Dell"]
+    return [
+        {"name": burger_king, "context": stores["context"],
+         "bullets": [stores["responsibility"], stores["bullets"][0]], "tags": stores["tags"]},
+        {"name": "Dell", "context": dell["context"], "bullets": dell["bullets"]},
+    ]
+
+
+def tenaris_summary(locale: str) -> str:
+    entry = projects[locale]["Tenaris - Dispatch Planning"]
+    return " ".join([entry["responsibility"], *entry["bullets"]])
+
+
 CV = {
     "en": {
-        "role": "Senior Software Engineer",
+        "role": SITE_CONFIG["profile"]["headline"]["en"],
         "location": "Barcelona, Spain",
         "labels": ["Profile", "Key Achievements", "Skills", "Experience", "Experience / Continued", "Earlier Roles", "Education & Certifications", "Languages"],
-        "profile": "Senior Software Engineer with 14+ years of experience in .NET, Azure, and React. At PayRetailers, I delivered a payment integration end to end as the sole developer, using documented requirements and staged review to guide AI-assisted development through an internal OpenSpec-based AI SDLC. At UST, I improved a Dell application's performance by ~30% and brought test coverage to ~80%.",
-        "achievements": [
-            "Migrated multiple services from Azure Functions to Service Bus worker architecture, enabling Kubernetes-native deployments.",
-            "Led an end-to-end virtual credit card system (AMEX/Mastercard) from inception to deployment.",
-            "Integrated 300 Burger King stores into an existing ecosystem via a .NET hosted service.",
-            "Improved a critical enterprise app performance by ~30% and brought test coverage to ~80%.",
-        ],
-        "skills": [
-            ("Backend", ".NET 10, Entity Framework, RESTful APIs, Worker Services, Minimal APIs, Polly, xUnit, Moq"),
-            ("Frontend", "Angular, React, TypeScript, JavaScript, Node"),
-            ("Data", "SQL Server, Oracle, DynamoDB, Cosmos DB, MongoDB, Redis"),
-            ("Cloud & Messaging", "Azure Functions, Service Bus, Key Vault, App Insights, AWS Lambda, API Gateway, SQS, SNS"),
-            ("DevOps & Observability", "Azure DevOps, Bitbucket Pipelines, GitHub Actions, Docker, Kubernetes, Terraform, OpenTelemetry, Grafana"),
-            ("Practices", "AI SDLC / OpenSpec, spec-driven development, DDD, TDD, CQRS, Event-Driven, Agile / Scrum / Kanban"),
-            ("AI Tooling", "Claude Code, Cursor"),
-        ],
+        "profile": profiles["en"][0],
+        "focus": profiles["en"][1],
+        "achievements": list_items(section_text("en", "key-achievements")),
+        "skills": read_skills("en"),
         "first_jobs": [
-            {"title": "Senior Software Engineer", "date": "Jul 2025 - Present", "company": "PayRetailers · Barcelona, Spain", "context": "Payment processing platform with business-critical integrations.",
-             "bullets": ["Migrated multiple services from Azure Functions to Service Bus-based worker architecture, enabling Kubernetes-native deployments.", "Implemented a payment integration as sole developer using PayRetailers' internal OpenSpec-based AI SDLC, reviewing AI-generated code against approved requirements."],
-             "tags": [".NET 8", "Cosmos DB", "Docker", "Kubernetes", "Terraform"]},
-            {"title": "Full Stack .NET Core Developer", "date": "Jan 2024 - Jul 2025", "company": "Travelport · Barcelona, Spain", "context": "Virtual payment solution for AMEX and Mastercard card generation.",
-             "bullets": ["Architected the system from scratch integrating Azure Functions, Cosmos DB, and Key Vault with end-to-end traceability.", "Implemented Azure Key Vault and Auth0, strengthening authentication and secrets management."],
-             "tags": [".NET 8", "Azure Functions", "EF Core", "React", "Cosmos DB", "Key Vault", "Docker", "Auth0"]},
+            featured_job("en", "Payment Processing", "Senior Software Engineer", "Jul 2025 - Present", "PayRetailers · Barcelona, Spain"),
+            featured_job("en", "vPayment", "Full Stack .NET Core Developer", "Jan 2024 - Jul 2025", "Travelport · Barcelona, Spain"),
         ],
-        "ust": {"title": "Full Stack .NET Core Developer", "date": "Oct 2021 - May 2023", "company": "UST · Barcelona, Spain", "projects": [
-            {"name": "RB Iberia (Burger King Portugal & Spain)", "context": "Integration of 300 Burger King Portugal stores into the existing Spain ecosystem.",
-             "bullets": ["Led the integration by building a .NET 7 hosted service to ingest data, validate business rules, and call internal APIs with reliable data flow.", "Delivered the project under tight deadlines while maintaining high reliability and production readiness."],
-             "tags": [".NET 7", "SQL Server", "Entity Framework", "Background Services"]},
-            {"name": "Dell", "context": "Critical enterprise application with opportunities for technical improvement.",
-             "bullets": ["Enhanced application performance by 30% through code optimization and refactoring.", "Achieved 80% test coverage by writing missing unit tests and implementing best practices."]},
-        ]},
+        "ust": {"title": "Full Stack .NET Core Developer", "date": "Oct 2021 - May 2023", "company": "UST · Barcelona, Spain", "projects": ust_projects("en")},
         "later_jobs": [
             {"title": "Freelance .NET Core Developer", "date": "Nov 2019 - Oct 2021", "company": "Rosario, Argentina", "context": "End-to-end improvements across multiple .NET applications, focusing on modernization and stability.",
-             "bullets": ["Migrated 5+ legacy applications to modern architectures, reducing technical debt and simplifying ongoing maintenance.", "Built REST APIs and backend services in .NET Core for clients across different industries, delivering production-ready solutions."],
+             "bullets": projects["en"]["Freelance"]["bullets"],
              "tags": [".NET Core", ".NET Framework", "SQL Server", "Entity Framework", "REST APIs"]},
             {"title": ".NET Core Developer", "date": "Oct 2018 - Apr 2019", "company": "Adrenalin Media · Sydney, Australia", "context": "Hungry Jack's (Burger King) - high-traffic consumer app with thousands of active users.",
              "bullets": ["Improved app stability, reducing connectivity-related issues by 40%.", "Increased positive feedback on app stores by 20%."],
@@ -344,53 +362,31 @@ CV = {
         ],
         "earlier": [
             {"company": "Rosario Bus S.A.", "meta": "· Nov 2015 - Apr 2016 · Rosario, Argentina", "description": "Built an internal driver communication platform, reducing paper usage by 70%."},
-            {"company": "Globant", "meta": "· Jul 2013 - Nov 2015 · Rosario, Argentina", "description": "Developed dispatch planning systems for Tenaris, streamlining business processes."},
+            {"company": "Globant", "meta": "· Jul 2013 - Nov 2015 · Rosario, Argentina", "description": tenaris_summary("en")},
             {"company": "Neoris", "meta": "· Nov 2011 - Jul 2013 · Rosario, Argentina", "description": "SharePoint 2010 solutions for the NeoEnergia group (8 companies)."},
         ],
         "degree": "BSc Computer Systems Analysis",
         "institution": "Instituto Superior San Pablo, Villa Constitución, Argentina",
-        "courses": ["Angular: Zero to Expert (2023)", "React: Zero to Expert (2024)", "AI Eng. with Claude Code (2026)"],
+        "courses": ["Angular: Zero to Expert (2023)", "React: Zero to Expert (2023)", "AI Eng. with Claude Code (2026)"],
         "certifications": [("Google Associate Cloud Engineer", "April 2023 · ID: aOL1JI"), ("Google Cloud Digital Leader", "December 2022 · ID: QSLPH9")],
         "languages": [("Spanish", "Native"), ("English", "Professional (B2)")],
     },
     "es": {
-        "role": "Ingeniero de Software Senior",
+        "role": SITE_CONFIG["profile"]["headline"]["es"],
         "location": "Barcelona, España",
         "labels": ["Perfil", "Logros Clave", "Habilidades", "Experiencia", "Experiencia / Continuación", "Roles Anteriores", "Educación & Certificaciones", "Idiomas"],
-        "profile": "Ingeniero de Software Senior con más de 14 años de experiencia en .NET, Azure y React. En PayRetailers implementé una integración de pagos de punta a punta como único desarrollador, usando requisitos documentados y revisión por etapas para guiar el desarrollo con IA mediante un AI SDLC interno basado en OpenSpec. En UST mejoré ~30% el rendimiento de una aplicación de Dell y llevé la cobertura de pruebas a ~80%.",
-        "achievements": [
-            "Migré múltiples servicios de Azure Functions a arquitectura de workers con Service Bus, habilitando despliegues nativos en Kubernetes.",
-            "Lideré un sistema de tarjetas virtuales (AMEX/Mastercard) de punta a punta con foco en seguridad.",
-            "Integré 300 locales de Burger King al ecosistema existente con un hosted service en .NET.",
-            "Mejoré el rendimiento de una app crítica en ~30% y llevé la cobertura de tests a ~80%.",
-        ],
-        "skills": [
-            ("Backend", ".NET 10, Entity Framework, RESTful APIs, Worker Services, Minimal APIs, Polly, xUnit, Moq"),
-            ("Frontend", "Angular, React, TypeScript, JavaScript, Node"),
-            ("Datos", "SQL Server, Oracle, DynamoDB, Cosmos DB, MongoDB, Redis"),
-            ("Cloud & Mensajería", "Azure Functions, Service Bus, Key Vault, App Insights, AWS Lambda, API Gateway, SQS, SNS"),
-            ("DevOps & Observabilidad", "Azure DevOps, Bitbucket Pipelines, GitHub Actions, Docker, Kubernetes, Terraform, OpenTelemetry, Grafana"),
-            ("Prácticas", "AI SDLC / OpenSpec, desarrollo guiado por especificaciones, DDD, TDD, CQRS, Event-Driven, Agile / Scrum / Kanban"),
-            ("Herramientas IA", "Claude Code, Cursor"),
-        ],
+        "profile": profiles["es"][0],
+        "focus": profiles["es"][1],
+        "achievements": list_items(section_text("es", "key-achievements")),
+        "skills": read_skills("es"),
         "first_jobs": [
-            {"title": "Ingeniero de Software Senior", "date": "Jul 2025 - Presente", "company": "PayRetailers · Barcelona, España", "context": "Plataforma de procesamiento de pagos con integraciones críticas.",
-             "bullets": ["Migré múltiples servicios de Azure Functions a arquitectura de workers con Service Bus, habilitando despliegues en Kubernetes.", "Implementé una integración de pagos como único desarrollador con el AI SDLC interno basado en OpenSpec, revisando el código generado con IA contra requisitos aprobados."],
-             "tags": [".NET 8", "Cosmos DB", "Docker", "Kubernetes", "Terraform"]},
-            {"title": "Desarrollador Full Stack .NET Core", "date": "Ene 2024 - Jul 2025", "company": "Travelport · Barcelona, España", "context": "Solución de pagos virtuales para emisión de tarjetas AMEX y Mastercard.",
-             "bullets": ["Diseñé la arquitectura desde cero integrando Azure Functions, Cosmos DB y Key Vault con trazabilidad end-to-end.", "Implementé Azure Key Vault y Auth0, fortaleciendo autenticación y gestión de secretos."],
-             "tags": [".NET 8", "Azure Functions", "EF Core", "React", "Cosmos DB", "Key Vault", "Docker", "Auth0"]},
+            featured_job("es", "Payment Processing", "Ingeniero de Software Senior", "Jul 2025 - Presente", "PayRetailers · Barcelona, España"),
+            featured_job("es", "vPayment", "Desarrollador Full Stack .NET Core", "Ene 2024 - Jul 2025", "Travelport · Barcelona, España"),
         ],
-        "ust": {"title": "Desarrollador Full Stack .NET Core", "date": "Oct 2021 - May 2023", "company": "UST · Barcelona, España", "projects": [
-            {"name": "RB Iberia (Burger King Portugal & Spain)", "context": "Integración de 300 locales de Burger King Portugal al ecosistema operativo de España.",
-             "bullets": ["Lideré la integración construyendo un servicio hospedado en .NET 7 para ingerir datos, validar reglas de negocio y consumir APIs internas.", "Entregué el proyecto con plazos ajustados, manteniendo alta confiabilidad y preparación para producción."],
-             "tags": [".NET 7", "SQL Server", "Entity Framework", "Background Services"]},
-            {"name": "Dell", "context": "Aplicación empresarial crítica con oportunidades de mejora técnica.",
-             "bullets": ["Mejoré el rendimiento de la aplicación en 30% mediante optimización de código y refactorización.", "Alcancé 80% de cobertura de tests escribiendo pruebas unitarias faltantes."]},
-        ]},
+        "ust": {"title": "Desarrollador Full Stack .NET Core", "date": "Oct 2021 - May 2023", "company": "UST · Barcelona, España", "projects": ust_projects("es")},
         "later_jobs": [
             {"title": "Freelance .NET Core Developer", "date": "Nov 2019 - Oct 2021", "company": "Rosario, Argentina", "context": "Mejoras end-to-end en múltiples aplicaciones .NET, con foco en modernización y estabilidad.",
-             "bullets": ["Migré más de 5 aplicaciones legacy a arquitecturas modernas, reduciendo deuda técnica y simplificando mantenimiento.", "Desarrollé APIs REST y servicios backend en .NET Core para clientes de distintos sectores."],
+             "bullets": projects["es"]["Freelance"]["bullets"],
              "tags": [".NET Core", ".NET Framework", "SQL Server", "Entity Framework", "REST APIs"]},
             {"title": "Desarrollador .NET Core", "date": "Oct 2018 - Abr 2019", "company": "Adrenalin Media · Sydney, Australia", "context": "Hungry Jack's (Burger King) - app de alto tráfico con miles de usuarios activos.",
              "bullets": ["Mejoré la estabilidad de la app, reduciendo incidentes de conectividad en 40%.", "Aumenté el feedback positivo en tiendas de aplicaciones en 20%."],
@@ -401,12 +397,12 @@ CV = {
         ],
         "earlier": [
             {"company": "Rosario Bus S.A.", "meta": "· Nov 2015 - Abr 2016 · Rosario, Argentina", "description": "Plataforma de comunicación para choferes, reduciendo uso de papel en 70%."},
-            {"company": "Globant", "meta": "· Jul 2013 - Nov 2015 · Rosario, Argentina", "description": "Sistemas de planificación de despacho para Tenaris, agilizando procesos de negocio."},
+            {"company": "Globant", "meta": "· Jul 2013 - Nov 2015 · Rosario, Argentina", "description": tenaris_summary("es")},
             {"company": "Neoris", "meta": "· Nov 2011 - Jul 2013 · Rosario, Argentina", "description": "Soluciones SharePoint 2010 para el grupo NeoEnergia (8 empresas)."},
         ],
         "degree": "Lic. en Análisis de Sistemas",
         "institution": "Instituto Superior San Pablo, Villa Constitución, Argentina",
-        "courses": ["Angular: De cero a Experto (2023)", "React: De cero a Experto (2024)", "Ing. IA con Claude Code (2026)"],
+        "courses": ["Angular: De cero a Experto (2023)", "React: De cero a Experto (2023)", "Ing. IA con Claude Code (2026)"],
         "certifications": [("Google Associate Cloud Engineer", "Abril 2023 · ID: aOL1JI"), ("Google Cloud Digital Leader", "Diciembre 2022 · ID: QSLPH9")],
         "languages": [("Español", "Nativo"), ("Inglés", "Profesional (B2)")],
     },
@@ -423,14 +419,17 @@ def generate(locale: str, target: Path) -> None:
 
     y = header(c, data)
     y = section(c, '01', data['labels'][0], y)
-    y = text_block(c, data['profile'], MARGIN, y, WIDTH, 9.3, 12.8, MUTED) - 14
+    y = text_block(c, data['profile'], MARGIN, y, WIDTH, 9.3, 12.4, MUTED) - 5
+    y = text_block(c, ' · '.join(data['focus']), MARGIN, y, WIDTH, 8.3, 10.9, MUTED) - 8
     y = section(c, '02', data['labels'][1], y)
-    y = achievements(c, data['achievements'], y) - 3
+    highlights = data['achievements'][:4]
+    y = achievements(c, highlights, y) - 3
     y = section(c, '03', data['labels'][2], y)
     y = skills(c, data, y)
     y = section(c, '04', data['labels'][3], y)
-    for item in data['first_jobs']:
-        y = job(c, item, y, compact=True)
+    for index, item in enumerate(data['first_jobs']):
+        # The PayRetailers migration is already listed in the highlights.
+        y = job(c, item, y, compact=True, skip_lead_bullet=index == 0)
     if y < 42:
         raise ValueError(f'{locale} first page overflows: y={y:.1f}')
     print(f'{locale} page 1 bottom: {y:.1f} pt')
@@ -459,6 +458,11 @@ def generate(locale: str, target: Path) -> None:
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--output-dir', type=Path, default=ROOT / 'output' / 'pdf')
+    parser.add_argument('--sync-downloads', action='store_true', help='Also update the two PDFs served by the API.')
     args = parser.parse_args()
     for language in ('en', 'es'):
         generate(language, args.output_dir / f'cv-cristian-gimenez-{language}.pdf')
+    if args.sync_downloads:
+        for language in ('en', 'es'):
+            copyfile(args.output_dir / f'cv-cristian-gimenez-{language}.pdf',
+                     ROOT / 'backend' / 'src' / 'CvIa.Api' / 'Assets' / 'Cv' / f'cv.{language}.pdf')

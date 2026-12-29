@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CvIa.Application;
 using CvIa.Application.Configuration;
 using CvIa.Application.Contracts;
@@ -15,14 +16,12 @@ using Polly;
 namespace CvIa.Infrastructure.Services;
 
 /// <summary>
-/// Orchestrates a chat completion request:
-/// 1) Builds the (optional) RAG context via <see cref="IChatRagContextBuilder"/>.
-/// 2) Builds the chat payload via <see cref="IOpenAiChatPromptBuilder"/>.
-/// 3) Calls OpenAI's <c>chat/completions</c> with retry/backoff for 429s.
-/// 4) Reviews the assistant reply through <see cref="IChatOutputPolicy"/> before returning to the caller.
+/// Checks the question's scope while retrieving CV references, then generates an answer from the accepted question.
+/// Both provider stages use the 429 retry policy. Answers pass through <see cref="IChatOutputPolicy"/>.
 /// </summary>
 public sealed class OpenAiChatCompletionService : IChatCompletionService
 {
+    private const int MaxScopeTokens = 1024;
     private readonly HttpClient _httpClient;
     private readonly OpenAiChatOptions _options;
     private readonly IOpenAiChatPromptBuilder _promptBuilder;
@@ -60,34 +59,153 @@ public sealed class OpenAiChatCompletionService : IChatCompletionService
         var correlationId = Guid.NewGuid().ToString("N");
 
         var normalizedLang = SupportedLanguages.NormalizeOrDefault(request.Lang);
-        var ragContext = await _ragContextBuilder.BuildAsync(request, normalizedLang, cancellationToken);
-
-        var payloads = _promptBuilder.BuildMessages(request.Messages, request.Lang, ragContext.Markdown);
-        if (payloads.Count < 2)
+        var latest = request.Messages.LastOrDefault();
+        var scopeMessages = _promptBuilder.BuildScopeMessages(request.Messages, normalizedLang);
+        if (scopeMessages.Count == 0 || latest is null || !string.Equals(latest.Role, "user", StringComparison.OrdinalIgnoreCase))
         {
             throw new OpenAiChatException(
                 StatusCodes.Status400BadRequest,
-                new ErrorResponse("invalid_request", "At least one user or assistant message is required after validation."));
+                new ErrorResponse("invalid_request", "Provide a conversation ending with a user message."));
         }
 
-        var requestBody = BuildOpenAiRequest(payloads);
+        var latestContent = ChatInputNormalizer.NormalizeAndTruncate(latest.Content, Math.Max(200, _options.MaxMessageChars));
 
-        using var httpResponse = await SendWithRetryAsync(requestBody, correlationId, stopwatch, cancellationToken);
-        var rawBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken);
-        stopwatch.Stop();
+        // Retrieve while the scope check runs. The result is used only if the question is accepted unchanged;
+        // text that the scope check declines or trims never reaches the answer.
+        using var earlyRetrievalCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var earlyRetrieval = _ragContextBuilder.BuildAsync(
+            WithLatestQuestion(request, latest, latestContent), normalizedLang, earlyRetrievalCancellation.Token);
+        try
+        {
+            var decision = await RequestCompletionAsync(
+                BuildOpenAiRequest(scopeMessages, maxTokens: MaxScopeTokens, temperature: 0), correlationId, stopwatch, cancellationToken);
+            var selectedQuestion = SelectProfessionalQuestion(decision.Message.Content, latestContent);
+            if (selectedQuestion is null && decision.Message.Content is ("RESUME" or "OFF_TOPIC") &&
+                request.Messages.Count > 1 && ChatOfferReply.IsMatch(latestContent))
+            {
+                selectedQuestion = latestContent;
+            }
+            if (selectedQuestion is null && decision.Message.Content is ("RESUME" or "OFF_TOPIC") &&
+                _promptBuilder.IsStandaloneInterviewMessage(latestContent, normalizedLang))
+            {
+                selectedQuestion = latestContent;
+            }
 
-        var baseResponse = _responseProcessor.MapResponseOrThrow(rawBody, httpResponse, correlationId, stopwatch);
-        var finalResponse = ApplyOutputPolicy(baseResponse, request, normalizedLang, correlationId);
+            if (selectedQuestion is null)
+            {
+                return decision with
+                {
+                    Message = ChatSafeFallbackResponseGenerator.CreateScopeRedirectMessage(
+                        normalizedLang,
+                        resumeInterview: decision.Message.Content == "RESUME",
+                        previousReply: request.Messages.Count >= 2 ? request.Messages[^2].Content : null),
+                    Citations = null
+                };
+            }
 
-        return AttachCitations(finalResponse, ragContext.Citations);
+            var filteredRequest = WithLatestQuestion(request, latest, selectedQuestion);
+            ChatRagContext ragContext;
+            if (IsSameQuestion(selectedQuestion, latestContent))
+            {
+                ragContext = await earlyRetrieval;
+            }
+            else
+            {
+                // The scoped DbContext cannot run two queries at once, so finish the early one first.
+                await DiscardAsync(earlyRetrieval, earlyRetrievalCancellation);
+                ragContext = await _ragContextBuilder.BuildAsync(filteredRequest, normalizedLang, cancellationToken);
+            }
+
+            var payloads = _promptBuilder.BuildMessages(filteredRequest.Messages, filteredRequest.Lang, ragContext.Markdown);
+            var baseResponse = await RequestCompletionAsync(BuildOpenAiRequest(payloads), correlationId, stopwatch, cancellationToken);
+            var finalResponse = ApplyOutputPolicy(baseResponse, filteredRequest, normalizedLang, correlationId);
+
+            return AttachCitations(finalResponse, ragContext.Citations);
+        }
+        finally
+        {
+            await DiscardAsync(earlyRetrieval, earlyRetrievalCancellation);
+        }
     }
 
-    private OpenAiChatCompletionRequest BuildOpenAiRequest(IReadOnlyList<OpenAiChatMessagePayload> payloads) => new()
+    private static ChatRequestDto WithLatestQuestion(ChatRequestDto request, ChatMessageDto latest, string question) =>
+        request with
+        {
+            Messages = [.. request.Messages.Take(request.Messages.Count - 1), latest with { Content = question }]
+        };
+
+    /// <summary>The scope model may drop outer punctuation; that does not change what to retrieve.</summary>
+    private static bool IsSameQuestion(string selected, string latest) =>
+        string.Equals(selected.Trim(' ', '\n', '¿', '?', '¡', '!', '.'), latest.Trim(' ', '\n', '¿', '?', '¡', '!', '.'), StringComparison.Ordinal);
+
+    /// <summary>Stops retrieval that is no longer needed. Does nothing once it has completed.</summary>
+    private static async Task DiscardAsync(Task retrieval, CancellationTokenSource cancellation)
+    {
+        await cancellation.CancelAsync();
+        await retrieval.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    }
+
+    private static string? SelectProfessionalQuestion(string decision, string latestContent)
+    {
+        if (!decision.StartsWith('['))
+        {
+            return null;
+        }
+
+        string?[]? excerpts;
+        try
+        {
+            excerpts = JsonSerializer.Deserialize<string?[]>(decision);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (excerpts is not { Length: > 0 })
+        {
+            return null;
+        }
+
+        // Only accept ordered excerpts from this turn. An invalid decision cannot pass the original question through.
+        var offset = 0;
+        foreach (var excerpt in excerpts)
+        {
+            if (string.IsNullOrWhiteSpace(excerpt))
+            {
+                return null;
+            }
+
+            var start = latestContent.IndexOf(excerpt, offset, StringComparison.Ordinal);
+            if (start < 0)
+            {
+                return null;
+            }
+
+            offset = start + excerpt.Length;
+        }
+
+        return string.Join('\n', excerpts);
+    }
+
+    private async Task<ChatResponseDto> RequestCompletionAsync(
+        OpenAiChatCompletionRequest requestBody,
+        string correlationId,
+        Stopwatch stopwatch,
+        CancellationToken cancellationToken)
+    {
+        using var httpResponse = await SendWithRetryAsync(requestBody, correlationId, stopwatch, cancellationToken);
+        var rawBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken);
+        return _responseProcessor.MapResponseOrThrow(rawBody, httpResponse, correlationId, stopwatch);
+    }
+
+    private OpenAiChatCompletionRequest BuildOpenAiRequest(
+        IReadOnlyList<OpenAiChatMessagePayload> payloads, int? maxTokens = null, double? temperature = null) => new()
     {
         Model = _options.Model,
         Messages = payloads.Select(p => new OpenAiChatApiMessage { Role = p.Role, Content = p.Content }).ToList(),
-        Temperature = _options.Temperature,
-        MaxTokens = _options.MaxTokens,
+        Temperature = temperature ?? _options.Temperature,
+        MaxTokens = maxTokens ?? Math.Clamp(_options.MaxTokens, 1, 1024),
         // Preserve the previous chat's non-reasoning latency and output-token budget.
         ReasoningEffort = string.Equals(_options.Model, "gpt-6-luna", StringComparison.OrdinalIgnoreCase) ? "none" : null
     };

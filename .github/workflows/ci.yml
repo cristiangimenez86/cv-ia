@@ -16,7 +16,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -24,7 +24,7 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Install frontend dependencies
-        run: npm --prefix frontend install
+        run: npm --prefix frontend ci
 
       - name: Restore backend
         run: dotnet restore backend/src/CvIa.Api/CvIa.Api.csproj
@@ -56,9 +56,6 @@ jobs:
       - name: Test backend
         run: npm run test:backend
 
-      - name: Start infrastructure
-        run: docker compose -f infra/docker-compose.yml up -d
-
       - name: Start backend for readiness check
         run: dotnet run --project backend/src/CvIa.Api/CvIa.Api.csproj &
 
@@ -68,6 +65,5 @@ jobs:
       - name: Validate locale CV pages
         run: npm run verify:cv-pages
 
-      - name: Stop infrastructure
-        if: always()
-        run: docker compose -f infra/docker-compose.yml down
+      - name: Validate Compose and Nginx ingress configuration
+        run: node scripts/verify-infra-config.mjs

@@ -4,13 +4,13 @@
 # Build:  docker build -f frontend/Dockerfile -t cristiangimenez86/cv-web:latest .
 # Run:    docker run -p 3000:80 cristiangimenez86/cv-web:latest
 
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 
 COPY frontend/package*.json ./
 RUN npm ci
 
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
@@ -26,7 +26,7 @@ RUN for d in /app/.next/standalone/*/; do \
       if [ -f "${d}server.js" ]; then mv "$d" /app/.next/standalone/_run; break; fi; \
     done && test -f /app/.next/standalone/_run/server.js
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

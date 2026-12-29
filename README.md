@@ -36,7 +36,9 @@ All website text lives in **Markdown** (plus a small `site.json` for profile/nav
 
 The PDF files in `output/pdf/` have two versions per language: the designed two-page CV (`cv-cristian-gimenez-{es|en}.pdf`) and a two-page, single-column version for application systems (`cv-cristian-gimenez-{es|en}-ats.pdf`). The website download serves the designed version from `backend/src/CvIa.Api/Assets/Cv/`.
 
-Regenerate them with `scripts/generate-two-page-cv.py` and `scripts/generate-ats-cv.py`. Both scripts share the same authored PDF content in the first script; after regenerating the designed PDFs, copy them to the backend assets so the website download stays current.
+The web and PDF editions share their introduction and focus areas from the frontmatter in each language's `about.md`. The PDF generators also read the skills, highlights and updated project results from the section Markdown. The two-page editions keep a shorter selection of details than the full web CV.
+
+Run `python scripts/generate-two-page-cv.py --sync-downloads` to regenerate the designed PDFs and refresh the files served by the API. Run `python scripts/generate-ats-cv.py` to regenerate the single-column PDFs.
 
 ## Repository map 🧭
 

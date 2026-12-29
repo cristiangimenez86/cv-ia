@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using CvIa.Application;
 using CvIa.Application.Configuration;
 using CvIa.Application.Contracts;
@@ -11,10 +12,11 @@ using Microsoft.Extensions.Options;
 namespace CvIa.Infrastructure.Rag.Services;
 
 /// <summary>
-/// Builds RAG context for chat completions: embeds the latest user message, retrieves matching chunks,
+/// Builds RAG context for chat completions: embeds the latest user message (plus the previous question when
+/// the latest one is a short follow-up that depends on it), retrieves matching chunks,
 /// formats them into a single markdown block, and produces matching citations.
 /// </summary>
-public sealed class RagChatContextBuilder(
+public sealed partial class RagChatContextBuilder(
     IOptions<RagOptions> ragOptions,
     IOptions<OpenAiChatOptions> openAiOptions,
     IRagRetrievalService retrieval,
@@ -23,6 +25,7 @@ public sealed class RagChatContextBuilder(
     private const int CitationSnippetMaxLength = 240;
     private const int MinContextBudgetChars = 200;
     private const int CharsPerToken = 4;
+    private const int ShortFollowUpMaxChars = 60;
 
     public async Task<ChatRagContext> BuildAsync(ChatRequestDto request, string normalizedLang, CancellationToken cancellationToken)
     {
@@ -32,7 +35,7 @@ public sealed class RagChatContextBuilder(
             return ChatRagContext.Empty;
         }
 
-        var lastUser = LastUserMessageOrNull(request);
+        var lastUser = RetrievalQueryOrNull(request);
         if (lastUser is null)
         {
             return ChatRagContext.Empty;
@@ -48,7 +51,10 @@ public sealed class RagChatContextBuilder(
             return ChatRagContext.Empty;
         }
 
-        var maxChars = Math.Max(MinContextBudgetChars, rag.MaxRetrievedContextTokens * CharsPerToken);
+        var maxChars = Math.Clamp(
+            rag.MaxRetrievedContextTokens,
+            MinContextBudgetChars / CharsPerToken,
+            OpenAiChatPromptBuilder.MaxRetrievedChars / CharsPerToken) * CharsPerToken;
         var contextBuilder = new StringBuilder();
         var citations = new List<ChatCitationDto>(chunks.Count);
         var currentChars = 0;
@@ -80,13 +86,63 @@ public sealed class RagChatContextBuilder(
         return new ChatRagContext(contextBuilder.ToString(), citations);
     }
 
-    private static string? LastUserMessageOrNull(ChatRequestDto request)
+    /// <summary>
+    /// "And why?" has no topic of its own, so short follow-ups are searched together with the previous question.
+    /// Short questions with their own topic ("Do you know Kafka?") are searched alone, because the previous
+    /// topic would outrank theirs. The latest message goes first and declined questions are skipped.
+    /// </summary>
+    public static string? RetrievalQueryOrNull(ChatRequestDto request)
     {
-        var content = request.Messages
-            .LastOrDefault(m => string.Equals(m.Role, "user", StringComparison.OrdinalIgnoreCase))
-            ?.Content;
+        var messages = request.Messages;
+        var last = LastUserIndex(messages, messages.Count - 1);
+        if (last < 0 || string.IsNullOrWhiteSpace(messages[last].Content))
+        {
+            return null;
+        }
 
-        return string.IsNullOrWhiteSpace(content) ? null : content;
+        var latest = messages[last].Content.Trim();
+        var acceptsOffer = ChatOfferReply.AcceptsLatestOffer(messages);
+        if (acceptsOffer && !ChatSafeFallbackResponseGenerator.IsResumeRedirect(messages[last - 1].Content.Trim()))
+        {
+            // The offer names the topics; "the first one" does not.
+            return messages[last - 1].Content.Trim();
+        }
+
+        if (!acceptsOffer && (latest.Length > ShortFollowUpMaxChars || !DependsOnPreviousQuestion().IsMatch(latest)))
+        {
+            return latest;
+        }
+
+        var previous = LastUserIndex(messages, last - 1);
+        while (previous >= 0 && ChatSafeFallbackResponseGenerator.IsScopeRedirect(messages[previous + 1].Content?.Trim() ?? ""))
+        {
+            previous = LastUserIndex(messages, previous - 1);
+        }
+
+        return previous < 0 || string.IsNullOrWhiteSpace(messages[previous].Content)
+            ? latest
+            : $"{latest}\n{messages[previous].Content.Trim()}";
+    }
+
+    /// <summary>Openers ("y", "and"), references ("ahí", "there") and bare questions or confirmations ("why?", "dale").</summary>
+    [GeneratedRegex(
+        @"\A[¿¡\s]*(?:y|e|pero|entonces|and|but|so)\b" +
+        @"|\b(?:ah[ií]|all[ií]|all[aá]|eso|esos|esas|there|that|those)\b" +
+        @"|\A[¿¡\s]*(?:por qu[eé]|c[oó]mo|cu[aá]ndo|cu[aá]nto|why|how|when|contame m[aá]s|tell me more|m[aá]s detalles?|dale|s[ií]|ok|okay|yes|sure|go ahead)[\s?!.]*\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DependsOnPreviousQuestion();
+
+    private static int LastUserIndex(IReadOnlyList<ChatMessageDto> messages, int from)
+    {
+        for (var i = from; i >= 0; i--)
+        {
+            if (string.Equals(messages[i].Role, "user", StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private static string FormatContextBlock(Domain.Rag.RagRetrievedChunk chunk)

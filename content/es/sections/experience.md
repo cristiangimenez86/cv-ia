@@ -3,16 +3,16 @@
 
 **Proyecto:** Payment Processing
 
-**Contexto:** Plataforma de procesamiento de pagos con integraciones críticas para la operación.
+**Contexto:** Plataforma que procesa pagos y se conecta con los sistemas necesarios para completar las transacciones.
 
-**Responsabilidad:** Desarrollo integraciones de procesamiento de pagos y funcionalidades con IA. En el AI SDLC interno de PayRetailers, basado en OpenSpec, participo en la validación de requisitos funcionales con Producto y Finanzas, la revisión del diseño técnico con Desarrollo y arquitectura, y la preparación del despliegue con Infraestructura.
+**Responsabilidad:** Desarrollo integraciones de procesamiento de pagos y funcionalidades con IA. En el proceso interno de desarrollo con IA (AI SDLC) basado en OpenSpec, valido los requisitos funcionales con Producto y Finanzas, consulto el diseño técnico con Arquitectura y preparo el despliegue con Infraestructura.
 
 **Logros:**
 - Migré exitosamente múltiples servicios desde Azure Functions a una arquitectura de workers basada en Service Bus, habilitando despliegues nativos en Kubernetes.
-- Implementé una integración de pagos de punta a punta como único desarrollador, usando requisitos y diseño documentados con el AI SDLC interno basado en OpenSpec para guiar la implementación con IA y revisar el código en cada etapa.
+- Asumí la responsabilidad técnica de entregar una integración de pagos de punta a punta como único desarrollador. Implementé la solución con código generado por IA a partir de especificaciones funcionales y técnicas en OpenSpec y validé cada etapa.
 - Participé en la creación de infraestructura con Terraform y los despliegues a DEV y STG; probé la solución en DEV y corregí incidencias. El equipo de QA ejecutó pruebas automatizadas generadas con IA a partir de los documentos iniciales antes del despliegue a producción.
 
-**Tecnologías:** .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform
+**Tecnologías:** .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform, MongoDB
 
 
 ## Desarrollador Full Stack .NET Core — Travelport
@@ -47,7 +47,7 @@ Pausa profesional dedicada a formación en tecnologías frontend, incluyendo Ang
 **Responsabilidad:** Lideré la integración construyendo un servicio hospedado en .NET 7 para ingerir datos, validar reglas de negocio y consumir APIs internas con flujo confiable.
 
 **Logros:**
-- Entregué el proyecto con plazos ajustados, manteniendo alta confiabilidad y preparación para producción.
+- Entregué una solución estable y lista para producción dentro de un plazo ajustado.
 - Ayudé a introducir prácticas ágiles con el cliente, mejorando la planificación y la previsibilidad de entrega.
 
 **Tecnologías:** .NET 7, SQL Server, Entity Framework, Background Services
@@ -58,12 +58,12 @@ Pausa profesional dedicada a formación en tecnologías frontend, incluyendo Ang
 
 **Proyecto:** Dell
 
-**Contexto:** Aplicación empresarial crítica con oportunidades claras de mejora técnica.
+**Contexto:** Aplicación empresarial con oportunidades claras de mejora técnica.
 
-**Responsabilidad:** Tuve un rol clave en la refactorización de una de las aplicaciones más críticas de Dell para mejorar la calidad del código y el rendimiento general.
+**Responsabilidad:** Tuve un rol clave en la refactorización de una aplicación de Dell para mejorar la calidad del código y el rendimiento.
 
 **Logros:**
-- Mejoré el rendimiento de la aplicación en 30% mediante optimización de código y refactorización.
+- Optimicé y refactoricé el código, lo que mejoró su legibilidad y aumentó un 30 % el rendimiento de la aplicación.
 - Alcancé 80% de cobertura de tests escribiendo pruebas unitarias faltantes.
 
 **Tecnologías:** .NET Core 3.1, Microservices Architecture, Oracle, xUnit, Moq
@@ -75,7 +75,7 @@ Pausa profesional dedicada a formación en tecnologías frontend, incluyendo Ang
 Entregué mejoras de punta a punta en múltiples aplicaciones .NET, con foco en modernización, rendimiento y estabilidad en producción.
 
 **Logros:**
-- Migré más de 5 aplicaciones legacy a arquitecturas modernas y prácticas de despliegue, reduciendo deuda técnica y simplificando el mantenimiento continuo.
+- Migré más de cinco aplicaciones legacy a arquitecturas modernas y actualicé sus procesos de despliegue. Esto redujo la deuda técnica y simplificó el mantenimiento.
 - Desarrollé APIs REST y servicios backend en .NET Core para clientes de distintos sectores, entregando soluciones production-ready.
 
 **Tecnologías:** .NET Framework, .NET Core, SQL Server, Entity Framework, REST APIs
@@ -147,11 +147,13 @@ Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando
 
 **Proyecto:** Tenaris - Dispatch Planning
 
-Desarrollé un sistema para gestionar canastas despachadas, tipos de transporte y notificaciones.
+**Contexto:** Sistema de logística para distribuir tubos de acero desde la fábrica, principalmente por barco y también por camión. Planificaba rutas, asignaba la carga a los distintos transportes y permitía hacer el seguimiento de las entregas.
+
+**Responsabilidad:** Formé parte del equipo que desarrolló el backend del sistema de distribución de tubos de acero de Tenaris.
 
 **Logros:**
-- Mejoré la capacidad de los usuarios para visualizar y modificar información crítica en tiempo real.
-- Agilicé procesos de negocio y reduje errores manuales.
+- Contribuí a mejorar el backend para que los usuarios pudieran consultar y actualizar en tiempo real los datos de los despachos por barco y camión.
+- Colaboré con el equipo de backend en mejoras que agilizaron la planificación de despachos y el seguimiento de entregas, y ayudaron a reducir los errores manuales.
 
 **Tecnologías:** ASP.NET MVC 3, WCF Services, Entity Framework, SQL Server
 

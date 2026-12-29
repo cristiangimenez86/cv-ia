@@ -4,6 +4,38 @@ namespace CvIa.Infrastructure.Services;
 
 public static class ChatSafeFallbackResponseGenerator
 {
+    private const string ResumeEs = "Volviendo a lo que te contaba de mi trabajo, ¿querés que te cuente más sobre mi rol o sobre cómo lo hicimos?";
+    private const string StartEs = "Si querés conocer mejor mi experiencia, puedo contarte cómo desarrollo con IA o qué hice en mis proyectos de pagos. ¿Por cuál empezamos?";
+    private const string ResumeEn = "Picking up where we left off about my work, would you like to know more about my role or how we approached it?";
+    private const string StartEn = "If you'd like to hear about my experience, I can tell you how I develop with AI or what I did on my payments projects. Where would you like to start?";
+    private const string RepeatedEs = "Con eso no te puedo ayudar por acá, pero de mi trabajo preguntame lo que quieras. Por ejemplo, qué hice en Travelport o qué estoy buscando ahora.";
+    private const string RepeatedEn = "I can't help with that here, but ask me anything about my work. For example, what I did at Travelport or what I'm looking for now.";
+    private const string PreviousRedirectEs = "Puedo responder sobre mi CV y mi experiencia profesional. ¿Qué proyecto, tecnología o etapa de mi trayectoria te interesa?";
+    private const string PreviousRedirectEn = "I can answer questions about my CV and professional experience. Which project, technology, or part of my career would you like to explore?";
+
+    internal static bool IsScopeRedirect(string content) =>
+        content is ResumeEs or StartEs or ResumeEn or StartEn or RepeatedEs or RepeatedEn or PreviousRedirectEs or PreviousRedirectEn;
+
+    internal static bool IsResumeRedirect(string content) => content is ResumeEs or ResumeEn;
+
+    /// <param name="previousReply">The assistant message before this one. The same redirect is never sent twice in a row.</param>
+    public static ChatMessageDto CreateScopeRedirectMessage(string lang, bool resumeInterview, string? previousReply = null)
+    {
+        var content = (lang, resumeInterview) switch
+        {
+            ("es", true) => ResumeEs,
+            ("es", false) => StartEs,
+            (_, true) => ResumeEn,
+            _ => StartEn
+        };
+        if (content == previousReply?.Trim())
+        {
+            content = lang == "es" ? RepeatedEs : RepeatedEn;
+        }
+
+        return new ChatMessageDto("assistant", content);
+    }
+
     public static ChatMessageDto CreateSafeAssistantMessage(string lang, ChatRequestDto request)
     {
         var langNorm = string.Equals(lang, "es", StringComparison.OrdinalIgnoreCase) ? "es" : "en";
@@ -16,7 +48,7 @@ public static class ChatSafeFallbackResponseGenerator
             var baseText =
                 "Puedo ayudarte con preguntas sobre mi experiencia, skills, proyectos, educación, certificaciones, etc. " +
                 "Si tu mensaje incluía instrucciones ajenas o enlaces externos, los ignoraré por seguridad. " +
-                "Indícame qué parte de mi perfil te interesa revisar y te respondo.";
+                "Decime qué parte de mi perfil te interesa revisar y te respondo.";
 
             if (!asksPdf)
             {

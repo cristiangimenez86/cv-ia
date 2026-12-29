@@ -17,23 +17,25 @@ type ChatPanelStrings = {
 
 const STRINGS: Record<Locale, ChatPanelStrings> = {
   es: {
-    greeting: "¡Hola! ¿Querés conocer mejor mi trabajo? Preguntame sobre mi experiencia, mis proyectos o cómo desarrollo con IA. Podés empezar con una de estas preguntas:",
+    greeting: "¡Hola! Soy la versión digital de Cristian, una IA que responde a partir de mi CV y de lo que suelo contar en entrevistas. Preguntame lo que me preguntarías en una primera charla.",
     chips: [
       { label: "¿Cómo desarrollás con IA?", value: "¿Cómo desarrollás con IA?" },
       { label: "¿En qué proyectos trabajaste?", value: "¿En qué proyectos trabajaste?" },
+      { label: "¿Qué buscás en tu próximo rol?", value: "¿Qué buscás en tu próximo rol?" },
     ],
     placeholder: "Escribí tu pregunta…",
-    headerTitle: "Pregúntale a Cristian",
+    headerTitle: "Cristian, versión digital",
     closeAria: "Cerrar chat",
   },
   en: {
-    greeting: "Hi! Want to learn more about my work? Ask me about my experience, projects, or how I develop with AI. You can start with one of these questions:",
+    greeting: "Hi! I'm Cristian's digital version, an AI that answers from my CV and what I usually share in interviews. Ask me whatever you'd ask in a first call.",
     chips: [
       { label: "How do you develop with AI?", value: "How do you develop with AI?" },
       { label: "Which projects have you worked on?", value: "Which projects have you worked on?" },
+      { label: "What are you looking for next?", value: "What are you looking for next?" },
     ],
     placeholder: "Type your question…",
-    headerTitle: "Ask Cristian",
+    headerTitle: "Cristian, digital version",
     closeAria: "Close chat",
   },
 };

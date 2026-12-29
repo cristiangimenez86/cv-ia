@@ -56,15 +56,6 @@ internal static class ServiceCollectionExtensions
         {
             options.AddPolicy(policyName, policy =>
             {
-                if (corsOrigins.Length == 0)
-                {
-                    policy
-                        .AllowAnyHeader()
-                        .AllowAnyMethod()
-                        .SetIsOriginAllowed(_ => true);
-                    return;
-                }
-
                 policy
                     .WithOrigins(corsOrigins)
                     .WithMethods("GET", "POST", "OPTIONS")
