@@ -159,7 +159,19 @@ public sealed class LiveVoiceCallServiceTests : IAsyncLifetime
         return service.StartAsync("v=0\r\nm=audio 9\r\n", lang, maxDuration);
     }
 
-    private static VoicePromptBuilder CreatePromptBuilder()
+    [Theory]
+    [InlineData("es", "formulario")]
+    [InlineData("en", "form")]
+    public void Voice_mentions_the_contact_form_only_when_it_is_available(string lang, string word)
+    {
+        var sentence = $"shows a short form (\"{word}\")";
+        var available = CreatePromptBuilder(new InterviewContactOptions { PickupDirectory = "mail" }).BuildInstructions(lang);
+
+        Assert.Contains(sentence, available);
+        Assert.DoesNotContain(sentence, CreatePromptBuilder().BuildInstructions(lang));
+    }
+
+    private static VoicePromptBuilder CreatePromptBuilder(InterviewContactOptions? contactOptions = null)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!Directory.Exists(Path.Combine(root!.FullName, "content", "es")))
@@ -173,6 +185,6 @@ public sealed class LiveVoiceCallServiceTests : IAsyncLifetime
         var store = new CvMarkdownContentStore();
         new CvMarkdownContentStartupLoader(store, options, environment.Object, NullLogger<CvMarkdownContentStartupLoader>.Instance)
             .StartAsync(CancellationToken.None).GetAwaiter().GetResult();
-        return new VoicePromptBuilder(store, options, environment.Object);
+        return new VoicePromptBuilder(store, options, environment.Object, Options.Create(contactOptions ?? new InterviewContactOptions()));
     }
 }

@@ -10,7 +10,7 @@ import type { ChatMessage } from "@/components/chat/types";
  */
 
 export type ChatResult =
-  | { ok: true; content: string }
+  | { ok: true; content: string; suggestsContact: boolean }
   | { ok: false; status: number; apiMessage?: string; apiCode?: string };
 
 const MAX_429_RETRIES = 2;
@@ -89,9 +89,9 @@ export async function requestChatCompletion(
 
     if (response.ok) {
       try {
-        const payload = (await response.json()) as { message?: { content?: string } };
+        const payload = (await response.json()) as { message?: { content?: string }; suggestsContact?: unknown };
         const content = payload.message?.content?.trim() || "No response content.";
-        return { ok: true, content };
+        return { ok: true, content, suggestsContact: payload.suggestsContact === true };
       } catch {
         return { ok: false, status: 502 };
       }

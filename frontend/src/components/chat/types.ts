@@ -8,6 +8,8 @@ export interface ChatMessage {
   content: string;
   createdAt: Date;
   localOnly?: boolean;
+  /** Marks the contact form, which has no text of its own: a short invitation or the open form. */
+  contactForm?: "invite" | "open";
   /** Set on transcribed speech: the call it belongs to and where it ends within that call. */
   voice?: { callId: string; endMs: number };
 }

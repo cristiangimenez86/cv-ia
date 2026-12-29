@@ -39,11 +39,13 @@ internal static class OpenAiChatCompletionServiceTestSupport
         HttpClient client,
         IOptions<OpenAiChatOptions>? options = null,
         CvMarkdownContentStore? cvMarkdownStore = null,
-        IChatRagContextBuilder? ragContextBuilder = null)
+        IChatRagContextBuilder? ragContextBuilder = null,
+        InterviewContactOptions? contactOptions = null)
     {
         options ??= CreateOptions();
         cvMarkdownStore ??= DefaultCvMarkdownStore();
-        var promptBuilder = new OpenAiChatPromptBuilder(options, cvMarkdownStore, NullLogger<OpenAiChatPromptBuilder>.Instance);
+        var promptBuilder = new OpenAiChatPromptBuilder(options, cvMarkdownStore, NullLogger<OpenAiChatPromptBuilder>.Instance,
+            Options.Create(contactOptions ?? new InterviewContactOptions()));
         return new OpenAiChatCompletionService(
             client,
             options,

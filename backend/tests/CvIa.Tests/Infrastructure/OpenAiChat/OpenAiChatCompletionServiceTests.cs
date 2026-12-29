@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
+using CvIa.Application.Configuration;
 using CvIa.Application.Contracts;
 using CvIa.Application.Exceptions;
 using CvIa.Application.Rag;
@@ -245,6 +246,55 @@ public sealed class OpenAiChatCompletionServiceTests
         var system = generationMessages[0].GetProperty("content").GetString()!;
         Assert.Contains("filtered retrieval", system, StringComparison.Ordinal);
         Assert.DoesNotContain("early retrieval", system, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("CONTACT [\"Can we set up a call?\"]", true)]
+    [InlineData("[\"Can we set up a call?\"]", false)]
+    [InlineData("CONTACT [\"something the visitor did not write\"]", null)]
+    [InlineData("CONTACT OFF_TOPIC", null)]
+    public async Task CompleteAsync_suggests_the_contact_form_only_for_accepted_messages(string decision, bool? suggested)
+    {
+        var bodies = new List<string>();
+        var handler = new Mock<HttpMessageHandler>();
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .Returns<HttpRequestMessage, CancellationToken>(async (message, cancellationToken) =>
+            {
+                bodies.Add(await message.Content!.ReadAsStringAsync(cancellationToken));
+                return ScopeResponse(bodies.Count == 1 ? decision : "Leave your details below.");
+            });
+        using var client = CreateHttpClient(handler.Object);
+        var service = CreateService(client, contactOptions: new InterviewContactOptions { PickupDirectory = "mail" });
+
+        var result = await service.CompleteAsync(MinimalChatRequest("en", "Can we set up a call?"), CancellationToken.None);
+
+        Assert.Equal(suggested ?? false, result.SuggestsContact);
+        Assert.Equal(suggested is null ? 1 : 2, bodies.Count);
+        Assert.Contains("write CONTACT", bodies[0]);
+        if (suggested is not null)
+        {
+            Assert.Equal(suggested, bodies[1].Contains("shows a short contact form", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task CompleteAsync_does_not_look_for_contacts_when_the_form_is_off()
+    {
+        var bodies = new List<string>();
+        var handler = new Mock<HttpMessageHandler>();
+        handler.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .Returns<HttpRequestMessage, CancellationToken>(async (message, cancellationToken) =>
+            {
+                bodies.Add(await message.Content!.ReadAsStringAsync(cancellationToken));
+                return ScopeResponse(bodies.Count == 1 ? "[\"x\"]" : "Hi");
+            });
+        using var client = CreateHttpClient(handler.Object);
+
+        await CreateService(client).CompleteAsync(MinimalChatRequest(), CancellationToken.None);
+
+        Assert.DoesNotContain("CONTACT", bodies[0]);
     }
 
     [Fact]

@@ -186,6 +186,14 @@ html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; u
 .cv-chat-send:not(:disabled):hover { transform: translateY(-2px); border-color: var(--accent-soft); background: var(--accent-soft); }
 .cv-chat-close { border: 1px solid var(--accent-hex); border-radius: 50%; background: var(--accent-hex); color: var(--button-text); transition: transform .18s ease, border-color .18s ease, background .18s ease; }
 .cv-chat-close:hover { transform: translateY(-2px); border-color: var(--accent-soft); background: var(--accent-soft); }
+.cv-chat-contact { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--accent-hex); border-radius: 14px; background: var(--surface-raised); }
+.cv-chat-contact-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; }
+.cv-chat-contact-field input, .cv-chat-contact-field textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
+.cv-chat-contact-field input:focus-visible, .cv-chat-contact-field textarea:focus-visible { border-color: var(--accent-hex); outline: 2px solid var(--accent-hex); outline-offset: 1px; }
+.cv-chat-contact-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.cv-chat-contact-dismiss { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -6px -6px 0 0; border-radius: 50%; color: inherit; }
+.cv-chat-contact-open { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 11px; border: 1px solid var(--accent-hex); border-radius: 999px; color: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cv-chat-contact-open:hover { background: color-mix(in srgb, var(--accent-hex) 15%, transparent); }
 .cv-voice { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .cv-voice-sphere { --voice-level: 0; position: relative; width: 104px; height: 104px; margin: 14px 0 10px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fffc, transparent 34%), radial-gradient(circle at 68% 74%, color-mix(in srgb, var(--accent-hex) 45%, #000), transparent 62%), linear-gradient(145deg, var(--accent-soft), var(--accent-hex)); box-shadow: 0 0 calc(18px + 60px * var(--voice-level)) color-mix(in srgb, var(--accent-hex) 60%, transparent); transform: scale(calc(1 + .28 * var(--voice-level))); transition: filter .25s ease, opacity .25s ease; }
 .cv-voice-sphere::after { content: ""; position: absolute; inset: -9px; border: 1px solid var(--accent-hex); border-radius: 50%; opacity: .35; animation: cv-voice-breathe 3.6s ease-in-out infinite; }

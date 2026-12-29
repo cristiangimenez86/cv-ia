@@ -1,13 +1,19 @@
 using System.Text.RegularExpressions;
 using CvIa.Application;
+using CvIa.Application.Configuration;
 using CvIa.Application.Contracts;
+using Microsoft.Extensions.Options;
 
 namespace CvIa.Infrastructure.Services;
 
-public sealed partial class StubChatCompletionService : IChatCompletionService
+public sealed partial class StubChatCompletionService(IOptions<InterviewContactOptions> contactOptions) : IChatCompletionService
 {
     [GeneratedRegex(@"\bestas\b", RegexOptions.CultureInvariant)]
     private static partial Regex SpanishEstasRegex();
+
+    /// <summary>Stands in for the scope model so that the form can be tried without credentials.</summary>
+    [GeneratedRegex(@"coordin|agend|entrevistarte|set up|schedule|arrange", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ContactIntentRegex();
 
     private static readonly char[] SpanishOnlyChars =
         ['ñ', 'Ñ', '¿', '¡', 'á', 'é', 'í', 'ó', 'ú', 'Á', 'É', 'Í', 'Ó', 'Ú'];
@@ -41,7 +47,8 @@ public sealed partial class StubChatCompletionService : IChatCompletionService
             Citations:
             [
                 new ChatCitationDto("content/en/sections/about.md", "About", null)
-            ]
+            ],
+            SuggestsContact: contactOptions.Value.IsAvailable && ContactIntentRegex().IsMatch(lastUserMessage)
         );
 
         return Task.FromResult(response);

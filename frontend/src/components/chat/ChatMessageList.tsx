@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ChatAssistantMarkdown } from "./ChatAssistantMarkdown";
 import type { ChatMessage, ChatChip } from "./types";
 
@@ -12,6 +12,7 @@ type ChatMessageListProps = {
   mobileViewportHeight?: number;
   locale: string;
   onNavigate: () => void;
+  renderContactForm: (message: ChatMessage) => ReactNode;
 };
 
 /**
@@ -26,9 +27,11 @@ export function ChatMessageList({
   mobileViewportHeight,
   locale,
   onNavigate,
+  renderContactForm,
 }: ChatMessageListProps) {
   const endRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLDivElement>(null);
 
   // A spoken turn grows after it is added; typed messages arrive complete.
   const latest = messages[messages.length - 1];
@@ -36,8 +39,15 @@ export function ChatMessageList({
 
   /* Auto-scroll to bottom on new messages or loading state change */
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, voiceLength, isLoading]);
+    const form = formRef.current;
+    const list = listRef.current;
+    if (form && list && latest?.contactForm && form.offsetHeight > list.clientHeight) {
+      // A form taller than the list is read from its title down.
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages.length, latest?.id, latest?.contactForm, voiceLength, isLoading]);
 
   useEffect(() => {
     if (mobileViewportHeight === undefined) return;
@@ -51,7 +61,9 @@ export function ChatMessageList({
   return (
     <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">
       {/* Message bubbles */}
-      {messages.map((msg) => (
+      {messages.map((msg) => msg.contactForm ? (
+        <div key={msg.id} ref={formRef}>{renderContactForm(msg)}</div>
+      ) : (
         <div
           key={msg.id}
           className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}

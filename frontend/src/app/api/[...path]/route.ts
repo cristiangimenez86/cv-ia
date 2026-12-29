@@ -41,7 +41,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
   const isCv = request.method === "GET" && path === "v1/cv";
   const isChat = request.method === "POST" && path === "v1/chat/completions";
   const isVoice = path === "v1/voice/sessions";
-  if (!isCv && !isChat && !isVoice) {
+  const isContact = path === "v1/interview-contacts";
+  if (!isCv && !isChat && !isVoice && !isContact) {
     return NextResponse.json({ code: "not_found" }, { status: 404 });
   }
 
@@ -55,8 +56,8 @@ async function proxy(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ code: "forbidden" }, { status: 403 });
     }
     headers.set("content-type", contentType);
-    // Nginx overwrites x-real-ip, so a visitor cannot choose it. The API uses it for the daily call limit.
-    const visitorAddress = isVoice ? request.headers.get("x-real-ip") : null;
+    // Nginx overwrites x-real-ip, so a visitor cannot choose it. The API uses it for daily limits.
+    const visitorAddress = isVoice || isContact ? request.headers.get("x-real-ip") : null;
     if (visitorAddress) headers.set("x-visitor-address", visitorAddress);
   } else if (isCv) {
     for (const name of PDF_REQUEST_HEADERS) {

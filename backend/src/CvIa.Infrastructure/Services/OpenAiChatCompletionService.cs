@@ -22,6 +22,7 @@ namespace CvIa.Infrastructure.Services;
 public sealed class OpenAiChatCompletionService : IChatCompletionService
 {
     private const int MaxScopeTokens = 1024;
+    private const string ContactMarker = "CONTACT ";
     private readonly HttpClient _httpClient;
     private readonly OpenAiChatOptions _options;
     private readonly IOpenAiChatPromptBuilder _promptBuilder;
@@ -79,6 +80,16 @@ public sealed class OpenAiChatCompletionService : IChatCompletionService
         {
             var decision = await RequestCompletionAsync(
                 BuildOpenAiRequest(scopeMessages, maxTokens: MaxScopeTokens, temperature: 0), correlationId, stopwatch, cancellationToken);
+            // Only shows a form. The rest of the decision goes through the same checks as any other.
+            var suggestsContact = decision.Message.Content.StartsWith(ContactMarker, StringComparison.Ordinal);
+            if (suggestsContact)
+            {
+                decision = decision with
+                {
+                    Message = decision.Message with { Content = decision.Message.Content[ContactMarker.Length..].TrimStart() }
+                };
+            }
+
             var selectedQuestion = SelectProfessionalQuestion(decision.Message.Content, latestContent);
             if (selectedQuestion is null && decision.Message.Content is ("RESUME" or "OFF_TOPIC") &&
                 request.Messages.Count > 1 && ChatOfferReply.IsMatch(latestContent))
@@ -117,10 +128,15 @@ public sealed class OpenAiChatCompletionService : IChatCompletionService
             }
 
             var payloads = _promptBuilder.BuildMessages(filteredRequest.Messages, filteredRequest.Lang, ragContext.Markdown);
+            if (suggestsContact)
+            {
+                payloads = [payloads[0] with { Content = $"{payloads[0].Content}\n\n{ChatPersonaRules.ContactFormShown}" }, .. payloads.Skip(1)];
+            }
+
             var baseResponse = await RequestCompletionAsync(BuildOpenAiRequest(payloads), correlationId, stopwatch, cancellationToken);
             var finalResponse = ApplyOutputPolicy(baseResponse, filteredRequest, normalizedLang, correlationId);
 
-            return AttachCitations(finalResponse, ragContext.Citations);
+            return AttachCitations(finalResponse, ragContext.Citations) with { SuggestsContact = suggestsContact };
         }
         finally
         {

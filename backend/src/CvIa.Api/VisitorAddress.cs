@@ -3,7 +3,7 @@ using System.Net.Sockets;
 
 namespace CvIa.Api;
 
-/// <summary>Identifies a visitor for daily voice limits. The value is kept in memory only and must not be logged.</summary>
+/// <summary>Identifies a visitor for daily voice and contact limits. The value is kept in memory only and must not be logged.</summary>
 internal static class VisitorAddress
 {
     /// <summary>

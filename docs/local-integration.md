@@ -22,6 +22,19 @@ Then run `npm run dev`, open `http://localhost:3000/es`, open the chat and press
 
 Settings are under `VoiceChat`: `Voice` (`hornero`, `compas` or `calandria` for Argentine Spanish), `EnglishVoice` (`meridian`, used on the English site), `Model`, `MaxCallSeconds` (180), `MaxSecondsPerDay` (7200), `MaxSecondsPerVisitorPerDay` (900), `MaxConcurrentCalls` (2) and `InactivitySeconds` (60). The API ends each call itself. The daily time is stored in PostgreSQL when RAG is enabled and in memory otherwise. Visitor totals are always in memory, by IPv4 address or IPv6 /64, and reset when the API restarts. Next.js forwards the address that Nginx resolved, so `NGINX_TRUSTED_PROXY_CIDRS` must be correct in production; otherwise all visitors share one visitor limit. See `openspec/changes/voice-chat/design.md` for the provider limits and prices.
 
+### Interview contact form
+
+Visitors can leave their details from the chat, and the API emails them to the site owner. The form is hidden until mail delivery is configured. `npm run dev` needs no credentials: it writes each email to `.local/mail` as an `.eml` file. With simulated chat, write a message such as "quiero coordinar una entrevista" to open the form, or use the button at the top of the chat.
+
+To send real email locally, create an [app password](https://support.google.com/accounts/answer/185833) for the Gmail account and store both values outside the repository:
+
+```powershell
+dotnet user-secrets set "InterviewContact:SmtpUser" (Read-Host "Gmail address") --project backend/src/CvIa.Api
+dotnet user-secrets set "InterviewContact:SmtpPassword" (Read-Host "App password" -MaskInput) --project backend/src/CvIa.Api
+```
+
+Settings are under `InterviewContact`: `Recipient` (defaults to `SmtpUser`), `SmtpHost` (`smtp.gmail.com`), `SmtpPort` (587), `MaxPerVisitorPerDay` (3) and `MaxPerDay` (20). TLS is always required. Contacts are stored in the `interview_contacts` table when RAG is enabled and in memory otherwise. Nothing deletes them automatically. An email that fails is retried after 1, 2, 4... minutes, at most every six hours; `emailed_at` is empty until it is sent.
+
 ## Docker and Portainer
 
 `infra/docker-compose.yml` serves the public app and health check through Nginx on port `8055`. Next and ASP.NET Core communicate over the internal application network. Only the API joins the internal database network. The API has a separate outbound network for the OpenAI service.
@@ -37,6 +50,8 @@ Set these values in the private environment for the stack before redeploying.
 | `OPENAI_PROJECT_ID` | Project ID required for an `sk-proj-` key. |
 | `OPENAI_ORG_ID` | Optional OpenAI organization ID. |
 | `RAG_INGESTION_API_KEY` | Optional separate credential for operator-only RAG reindexing. Leave empty to disable operator access. |
+| `CONTACT_SMTP_USER`, `CONTACT_SMTP_PASSWORD` | Optional Gmail address and app password for interview contact emails. Leave empty to hide the form. |
+| `CONTACT_RECIPIENT` | Optional address that receives them. Defaults to `CONTACT_SMTP_USER`. |
 | `NGINX_TRUSTED_PROXY_CIDRS` | Space-separated source IPs or CIDR ranges of trusted ingress proxies that send `X-Forwarded-For`. Leave empty when clients connect directly to Nginx. |
 
 Terminate HTTPS at the public ingress. When Nginx is behind an ingress proxy, set `NGINX_TRUSTED_PROXY_CIDRS` to the narrow source addresses Nginx receives traffic from. The trusted ingress must set or append the client address in `X-Forwarded-For`. The per-IP limit uses Nginx's resolved client address. Forwarded addresses from other peers are ignored.

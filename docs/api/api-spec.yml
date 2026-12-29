@@ -8,7 +8,7 @@ info:
     Default model for chat completions (backend configuration): gpt-6-luna (reasoning disabled for low-latency CV chat; override per deployment).
 
     Implementation status: This spec is the current contract.
-    Implemented endpoints: `/health`, `/api/v1/cv` (PDF download), `/api/v1/chat/completions`, and `/api/v1/voice/sessions`.
+    Implemented endpoints: `/health`, `/api/v1/cv` (PDF download), `/api/v1/chat/completions`, `/api/v1/voice/sessions`, and `/api/v1/interview-contacts`.
 
 servers:
   - url: http://localhost:8080
@@ -19,6 +19,7 @@ tags:
   - name: CV
   - name: Chat
   - name: Voice
+  - name: Contact
 
 paths:
   /health:
@@ -133,6 +134,75 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: No provider key is configured or the call could not start (voice_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/interview-contacts:
+    get:
+      tags: [Contact]
+      security:
+        - bearerAuth: []
+      summary: Whether the interview contact form is available
+      responses:
+        "200":
+          description: Availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available]
+                properties:
+                  available: { type: boolean }
+    post:
+      tags: [Contact]
+      security:
+        - bearerAuth: []
+      summary: Leave contact details to arrange an interview
+      description: Stores the details and emails them to the configured recipient in the background.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lang, name, email]
+              properties:
+                lang: { type: string, enum: [es, en] }
+                name: { type: string, maxLength: 100 }
+                email: { type: string, format: email, maxLength: 254 }
+                company: { type: string, maxLength: 120 }
+                role: { type: string, maxLength: 120 }
+                message: { type: string, maxLength: 2000 }
+                conversation:
+                  description: Sent only when the visitor chooses to include it. At most 20,000 characters in total.
+                  type: array
+                  maxItems: 40
+                  items:
+                    type: object
+                    required: [role, content]
+                    properties:
+                      role: { type: string, enum: [user, assistant] }
+                      content: { type: string }
+                website: { type: string, description: Hidden field. Submissions that fill it in are discarded. }
+      responses:
+        "202":
+          description: Accepted
+        "400":
+          description: Missing, invalid or too long field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Request rate or daily limit (contact_limit) exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Mail delivery is not configured or the contact could not be stored (contact_unavailable)
           content:
             application/json:
               schema:
@@ -269,6 +339,9 @@ components:
       type: object
       required: [id, createdAt, message]
       properties:
+        suggestsContact:
+          type: boolean
+          description: The visitor wants to arrange an interview, so the page shows the contact form.
         id:
           type: string
           example: chatcmpl_123

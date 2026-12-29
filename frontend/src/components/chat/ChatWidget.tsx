@@ -31,7 +31,7 @@ const FAB_ARIA: Record<string, { open: string; close: string }> = {
  *
  * Click outside closes the drawer; messages persist when reopened.
  */
-export function ChatWidget() {
+export function ChatWidget({ contactEmail }: { contactEmail: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const closingHistoryRef = useRef(false);
@@ -114,6 +114,7 @@ export function ChatWidget() {
             onClose={close}
             onNavigate={dismissForNavigation}
             locale={locale}
+            contactEmail={contactEmail}
             messages={messages}
             setMessages={setMessages}
           />
@@ -129,7 +130,7 @@ export function ChatWidget() {
           className="cv-chat-trigger"
         >
           <MessageCircle className="chat-icon" size={19} strokeWidth={1.8} aria-hidden />
-          {locale === "es" ? "Preguntá sobre mi perfil" : "Ask about my profile"}
+          {locale === "es" ? "Hablá con mi versión digital" : "Talk to my digital version"}
         </button>
       )}
     </>

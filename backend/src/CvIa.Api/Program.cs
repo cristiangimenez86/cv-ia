@@ -28,6 +28,7 @@ builder.Services.AddChatRateLimiting();
 builder.Services.AddSingleton<ChatCapacity>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<VoiceCapacity>();
+builder.Services.AddSingleton<InterviewContactLimiter>();
 builder.Services.AddSiteCors(builder.Configuration, ApiConstants.CorsPolicyName);
 
 var app = builder.Build();

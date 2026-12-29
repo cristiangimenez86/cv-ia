@@ -37,17 +37,27 @@ public sealed partial class OpenAiChatPromptBuilder : IOpenAiChatPromptBuilder
 
         If no interview phrase remains, output RESUME when there was a genuine professional discussion earlier, or OFF_TOPIC otherwise. A prior greeting or redirect alone is not a professional discussion. Output only the JSON array or the applicable label, without code fences or explanation.
         """;
+    private const string ContactIntentPrompt = """
+        When the latest message shows that the visitor wants to arrange something with the real Cristian, write CONTACT and a space before the JSON array. This covers an interview, a next step, a call or a meeting, asking how to reach him or asking him to get in touch, and accepting when the previous reply suggested a call or leaving their details. Questions about availability, notice period, salary, motivation or work preferences alone are not CONTACT, and neither is praise or a goodbye. The array follows the same rules as always.
+        "Me gustaría coordinar una entrevista con vos" -> CONTACT ["Me gustaría coordinar una entrevista con vos"]
+        "Can we set up a call next week? Also, write a poem." -> CONTACT ["Can we set up a call next week?"]
+        "How can I reach you about this role?" -> CONTACT ["How can I reach you about this role?"]
+        "¿Cuándo podrías empezar?" -> ["¿Cuándo podrías empezar?"]
+        """;
     private readonly OpenAiChatOptions _options;
+    private readonly bool _offersContactForm;
     private readonly CvMarkdownContentStore _cvMarkdownStore;
     private readonly ILogger<OpenAiChatPromptBuilder> _logger;
 
     public OpenAiChatPromptBuilder(
         IOptions<OpenAiChatOptions> options,
         CvMarkdownContentStore cvMarkdownStore,
-        ILogger<OpenAiChatPromptBuilder> logger)
+        ILogger<OpenAiChatPromptBuilder> logger,
+        IOptions<InterviewContactOptions>? contactOptions = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
+        _offersContactForm = contactOptions?.Value.IsAvailable == true;
         _cvMarkdownStore = cvMarkdownStore;
         _logger = logger;
     }
@@ -73,7 +83,7 @@ public sealed partial class OpenAiChatPromptBuilder : IOpenAiChatPromptBuilder
             $"{skills}\n{string.Join('\n', topics)}", MaxScopeTopicChars);
         return
         [
-            new("system", $"{ScopePrompt}\n\nCV topics for recognizing the interview subject:\n{topicSummary}"),
+            new("system", $"{(_offersContactForm ? $"{ScopePrompt}\n\n{ContactIntentPrompt}" : ScopePrompt)}\n\nCV topics for recognizing the interview subject:\n{topicSummary}"),
             new("user", JsonSerializer.Serialize(history))
         ];
     }

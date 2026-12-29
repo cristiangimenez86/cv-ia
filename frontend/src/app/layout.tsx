@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { BackendHealthIndicator } from "@/components/BackendHealthIndicator";
 import { ChatWidget } from "@/components/chat/ChatWidget";
+import { loadSiteConfig } from "@/lib/content/loader";
 import { DEFAULT_PALETTE, PALETTE_BOOTSTRAP_SCRIPT, PALETTE_COOKIE_NAME, isColorPalette } from "@/lib/color-palettes";
 
 const geistSans = Geist({
@@ -48,7 +49,7 @@ export default async function RootLayout({
       >
         <BackendHealthIndicator />
         <Providers nonce={nonce} savedPalette={savedPalette}>{children}</Providers>
-        <ChatWidget />
+        <ChatWidget contactEmail={loadSiteConfig().profile?.email ?? ""} />
       </body>
     </html>
   );

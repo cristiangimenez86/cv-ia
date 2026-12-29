@@ -101,6 +101,9 @@ services:
       OpenAiChat__ApiKey: ${OPENAI_API_KEY:?Set OPENAI_API_KEY}
       OpenAiChat__OpenAiProjectId: ${OPENAI_PROJECT_ID:-}
       OpenAiChat__OpenAiOrganizationId: ${OPENAI_ORG_ID:-}
+      InterviewContact__SmtpUser: ${CONTACT_SMTP_USER:-}
+      InterviewContact__SmtpPassword: ${CONTACT_SMTP_PASSWORD:-}
+      InterviewContact__Recipient: ${CONTACT_RECIPIENT:-}
       # Nginx enforces the client rate; the API sees the frontend's address.
       OpenAiChat__RateLimiting__PermitLimit: ${CHAT_PROXY_REQUESTS_PER_MINUTE:-60}
       OpenAiChat__RateLimiting__MaxConcurrentRequests: ${CHAT_MAX_CONCURRENT_REQUESTS:-3}

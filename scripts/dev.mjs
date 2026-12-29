@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { spawnInherited, spawnNpmInherited, waitForExit } from "./lib/process-utils.mjs";
 
 const run = (label, command, args) => {
@@ -18,6 +19,9 @@ const withExitCode = (label, child) => {
   });
   return { label, child };
 };
+
+// Without mail credentials, the API writes interview contact emails here instead of sending them.
+process.env.InterviewContact__PickupDirectory ??= fileURLToPath(new URL("../.local/mail", import.meta.url));
 
 const procs = [
   run("backend", "dotnet", ["run", "--project", "backend/src/CvIa.Api/CvIa.Api.csproj"]),

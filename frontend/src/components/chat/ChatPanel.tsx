@@ -1,16 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { CalendarPlus, MessageCircle, X } from "lucide-react";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatInput } from "./ChatInput";
 import { useChatMobileVisualViewport } from "./useChatMobileVisualViewport";
 import { getChatPanelStrings } from "./chatStrings";
 import { createMessageId } from "./messageId";
 import { formatChatError } from "./chatErrorMessage";
-import { useVoiceCall, type VoiceOutcome } from "./useVoiceCall";
+import { useVoiceCall, type VoiceOutcome, type VoicePhase } from "./useVoiceCall";
 import { VoiceCallPanel } from "./VoiceCallPanel";
 import { getVoiceStrings } from "./voiceStrings";
+import { InterviewContactCard } from "./InterviewContactCard";
+import { getContactStrings } from "./contactStrings";
+import { isContactAvailable } from "@/lib/contact/contactClient";
+import { offerContactAfterCall, showContactForm } from "@/lib/contact/contactMessages";
 import { requestChatCompletion } from "@/lib/chat/chatClient";
 import type { ChatMessage } from "./types";
 
@@ -18,6 +22,7 @@ type ChatPanelProps = {
   onClose: () => void;
   onNavigate: () => void;
   locale: string;
+  contactEmail: string;
   messages: ChatMessage[];
   setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
 };
@@ -59,7 +64,7 @@ function userMessage(content: string): ChatMessage {
  * Chat panel: header, scrollable messages, input bar.
  * State is in-memory only (useState). Replies come from the backend API.
  */
-export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }: ChatPanelProps) {
+export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages, setMessages }: ChatPanelProps) {
   const mobileVv = useChatMobileVisualViewport();
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -78,6 +83,9 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
   );
   const voice = useVoiceCall(locale, setMessages, reportVoiceOutcome);
   const inCall = voice.phase !== "idle";
+  const contactStrings = getContactStrings(locale);
+  const contactAvailable = useContactAvailable();
+  useContactOfferAfterCall(voice.phase, contactAvailable, setMessages);
 
   useFocusOnMount(inputRef);
   useFocusAfterReply(inputRef, isLoading || inCall);
@@ -174,6 +182,9 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
         const result = await requestChatCompletion(trimmed, locale, messages);
         const content = result.ok ? result.content : formatChatError(result, locale);
         setMessages((prev) => [...prev, assistantMessage(content, !result.ok)]);
+        if (result.ok && result.suggestsContact) {
+          setMessages((prev) => showContactForm(prev, "open", createMessageId));
+        }
       } finally {
         setIsLoading(false);
       }
@@ -219,6 +230,10 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
         title={ui.headerTitle}
         closeAria={ui.closeAria}
         onClose={onClose}
+        contactLabel={contactStrings.open}
+        onContact={contactAvailable && !inCall
+          ? () => setMessages((prev) => showContactForm(prev, "open", createMessageId))
+          : undefined}
       />
 
       <ChatMessageList
@@ -229,6 +244,18 @@ export function ChatPanel({ onClose, onNavigate, locale, messages, setMessages }
         mobileViewportHeight={mobileVv?.height}
         locale={locale}
         onNavigate={onNavigate}
+        renderContactForm={(form) => (
+          <InterviewContactCard
+            mode={form.contactForm ?? "open"}
+            locale={locale}
+            fallbackEmail={contactEmail}
+            messages={messages}
+            onOpen={() => setMessages((prev) => showContactForm(prev, "open", createMessageId))}
+            onDismiss={() => setMessages((prev) => prev.filter(({ id }) => id !== form.id))}
+            onSent={() => setMessages((prev) => prev.map((message) =>
+              message.id === form.id ? assistantMessage(contactStrings.sent, true) : message))}
+          />
+        )}
       />
 
       {voice.phase === "idle" ? (
@@ -264,12 +291,17 @@ type ChatPanelHeaderProps = {
   title: string;
   closeAria: string;
   onClose: () => void;
+  contactLabel: string;
+  /** Shows the button for the contact form when set. */
+  onContact?: () => void;
 };
 
 function ChatPanelHeader({
   title,
   closeAria,
   onClose,
+  contactLabel,
+  onContact,
 }: ChatPanelHeaderProps) {
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
@@ -277,7 +309,13 @@ function ChatPanelHeader({
         <MessageCircle className="h-5 w-5 text-primary" />
         <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-2">
+        {onContact && (
+          <button type="button" onClick={onContact} className="cv-chat-contact-open">
+            <CalendarPlus className="h-4 w-4" aria-hidden />
+            {contactLabel}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
@@ -292,6 +330,31 @@ function ChatPanelHeader({
 }
 
 /* ── Hooks (panel-private) ───────────────────────────────────────────── */
+
+function useContactAvailable() {
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void isContactAvailable(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setAvailable(result);
+    });
+    return () => controller.abort();
+  }, []);
+  return available;
+}
+
+function useContactOfferAfterCall(
+  phase: VoicePhase,
+  available: boolean,
+  setMessages: React.Dispatch<React.SetStateAction<ChatMessage[]>>,
+) {
+  const previousPhase = useRef(phase);
+  useEffect(() => {
+    const ended = previousPhase.current === "live" && phase === "idle";
+    previousPhase.current = phase;
+    if (ended && available) setMessages((messages) => offerContactAfterCall(messages, createMessageId));
+  }, [available, phase, setMessages]);
+}
 
 function useFocusOnMount(ref: React.RefObject<HTMLTextAreaElement | null>) {
   useEffect(() => {

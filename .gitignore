@@ -19,3 +19,5 @@ backend/src/CvIa.Api/appsettings.Development.json
 /backend/src/CvIa.Api/appsettings.Development.example.json
 # Personal Claude Code instructions
 CLAUDE.local.md
+# Emails written by local development
+.local/

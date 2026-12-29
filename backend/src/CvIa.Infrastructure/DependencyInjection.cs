@@ -1,7 +1,9 @@
 using CvIa.Application;
 using CvIa.Application.Configuration;
+using CvIa.Application.Contact;
 using CvIa.Application.Rag;
 using CvIa.Application.Voice;
+using CvIa.Infrastructure.Contact;
 using CvIa.Infrastructure.OpenAi;
 using CvIa.Infrastructure.Rag.Configuration;
 using CvIa.Infrastructure.Rag.Persistence;
@@ -30,6 +32,7 @@ public static class DependencyInjection
         AddRagInfrastructure(services, configuration);
         AddOpenAiChatInfrastructure(services, configuration);
         AddVoiceInfrastructure(services);
+        AddInterviewContactInfrastructure(services);
         return services;
     }
 
@@ -38,6 +41,7 @@ public static class DependencyInjection
         services.Configure<OpenAiChatOptions>(configuration.GetSection(OpenAiChatOptions.SectionName));
         services.Configure<CvApiOptions>(configuration.GetSection(CvApiOptions.SectionName));
         services.Configure<VoiceChatOptions>(configuration.GetSection(VoiceChatOptions.SectionName));
+        services.Configure<InterviewContactOptions>(configuration.GetSection(InterviewContactOptions.SectionName));
         services.Configure<RagOptions>(configuration.GetSection(RagOptions.SectionName));
     }
 
@@ -124,6 +128,19 @@ public static class DependencyInjection
         services.AddSingleton<LiveVoiceCallService>();
         services.AddSingleton<IVoiceCallService>(sp => sp.GetRequiredService<LiveVoiceCallService>());
         services.AddHostedService(sp => sp.GetRequiredService<LiveVoiceCallService>());
+    }
+
+    private static void AddInterviewContactInfrastructure(IServiceCollection services)
+    {
+        // The table exists only when migrations run, which depends on RAG being enabled.
+        services.AddSingleton<IInterviewContactStore>(sp =>
+            sp.GetService<NpgsqlDataSource>() is { } database && sp.GetRequiredService<IOptions<RagOptions>>().Value.Enabled
+                ? new PostgresInterviewContactStore(database)
+                : new MemoryInterviewContactStore());
+        services.AddSingleton<IInterviewContactMailer, InterviewContactMailer>();
+        services.AddSingleton<InterviewContactDeliveryService>();
+        services.AddSingleton<IInterviewContactDelivery>(sp => sp.GetRequiredService<InterviewContactDeliveryService>());
+        services.AddHostedService(sp => sp.GetRequiredService<InterviewContactDeliveryService>());
     }
 
     /// <summary>
