@@ -124,7 +124,7 @@ try {
   for (const locale of locales) {
     const response = await fetch(`${baseUrl}/${locale}`);
     const html = await response.text();
-    if (!html.includes(`<html lang="${locale}">`)) {
+    if (!new RegExp(`<html\\b[^>]*\\blang="${locale}"(?=[\\s>])`, "i").test(html)) {
       throw new Error(`Missing html lang="${locale}" on /${locale}`);
     }
     if (!html.toLowerCase().includes("<h1")) {
