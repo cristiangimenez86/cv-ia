@@ -45,7 +45,7 @@ public sealed class VoiceControllerTests : IAsyncLifetime
         Assert.DoesNotContain("live_123", body);
         Assert.DoesNotContain(FakeVoiceProvider.ApiKey, body);
         var session = await response.Content.ReadFromJsonAsync<VoiceSessionResponseDto>();
-        Assert.Equal(new VoiceSessionResponseDto(FakeVoiceProvider.Answer, 180), session);
+        Assert.Equal(new VoiceSessionResponseDto(FakeVoiceProvider.Answer, 900), session);
     }
 
     [Theory]
@@ -136,6 +136,7 @@ public sealed class VoiceControllerTests : IAsyncLifetime
         using var repeated = await StartFromAsync(client, "203.0.113.10");
         using var other = await StartFromAsync(client, "203.0.113.11");
 
+        Assert.Equal(200, (await first.Content.ReadFromJsonAsync<VoiceSessionResponseDto>())!.MaxSeconds);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, repeated.StatusCode);
         Assert.NotNull(repeated.Headers.RetryAfter);
@@ -166,9 +167,34 @@ public sealed class VoiceControllerTests : IAsyncLifetime
         var (again, _) = await capacity.TryReserveAsync(180, "a", default);
         Assert.NotNull(again);
 
-        Assert.Equal(VoiceCapacity.Limit.Everyone, (await capacity.TryReserveAsync(180, "b", default)).Reached);
-        await capacity.SettleAsync(again!, 15);
-        Assert.NotNull((await capacity.TryReserveAsync(180, "b", default)).Reservation);
+        var (other, _) = await capacity.TryReserveAsync(150, "b", default);
+        Assert.Equal(VoiceCapacity.Limit.Everyone, (await capacity.TryReserveAsync(180, "c", default)).Reached);
+        await capacity.SettleAsync(other!, 15);
+        Assert.Equal(150, (await capacity.TryReserveAsync(200, "c", default)).Reservation!.Seconds);
+    }
+
+    [Fact]
+    public async Task A_call_lasts_what_is_left_for_the_visitor_or_for_the_day()
+    {
+        using var capacity = new VoiceCapacity(
+            Options.Create(new VoiceChatOptions { MaxSecondsPerDay = 1500 }), Options.Create(new RagOptions()), TimeProvider.System);
+        async Task<(int Seconds, VoiceCapacity.Limit Reached)> Use(string visitor, int used)
+        {
+            var (reservation, reached) = await capacity.TryReserveAsync(900, visitor, default);
+            if (reservation is not null)
+            {
+                await capacity.SettleAsync(reservation, used);
+            }
+
+            return (reservation?.Seconds ?? 0, reached);
+        }
+
+        Assert.Equal((900, VoiceCapacity.Limit.None), await Use("a", 100));
+        Assert.Equal((800, VoiceCapacity.Limit.None), await Use("a", 741));
+        Assert.Equal((0, VoiceCapacity.Limit.Visitor), await Use("a", 0));
+        Assert.Equal((659, VoiceCapacity.Limit.None), await Use("b", 600));
+        Assert.Equal((0, VoiceCapacity.Limit.Everyone), await Use("c", 0));
+        Assert.Equal((0, VoiceCapacity.Limit.Everyone), await Use("b", 0));
     }
 
     [Theory]

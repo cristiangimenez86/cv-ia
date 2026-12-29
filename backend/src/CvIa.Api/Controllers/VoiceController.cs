@@ -64,8 +64,8 @@ public sealed class VoiceController(
             }
 
             // Not tied to the request: a session that is already created must end up supervised.
-            call = await voiceCalls.StartAsync(request.Sdp, lang, TimeSpan.FromSeconds(MaxCallSeconds));
-            return Ok(new VoiceSessionResponseDto(call.SdpAnswer, MaxCallSeconds));
+            call = await voiceCalls.StartAsync(request.Sdp, lang, TimeSpan.FromSeconds(reservation.Seconds));
+            return Ok(new VoiceSessionResponseDto(call.SdpAnswer, reservation.Seconds));
         }
         catch (VoiceCallException ex)
         {

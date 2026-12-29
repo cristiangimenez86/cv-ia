@@ -25,18 +25,22 @@ The session MUST only accept a close request from the browser data channel.
 - **THEN** the session configuration does not permit it
 
 ### Requirement: Voice usage MUST be limited on the server
-The backend MUST limit each call to 3 minutes and all calls to 120 minutes per UTC day by default.
+By default, the backend MUST limit each visitor to 15 minutes and all calls to 120 minutes per UTC day. One call may use all the time that its visitor has left.
 
 #### Scenario: Call reaches its limit
-- **WHEN** a call has lasted 3 minutes
+- **WHEN** a call has used the time granted when it started
 - **THEN** the backend closes it even if the browser does not
 
+#### Scenario: Less time is left than a full call
+- **WHEN** the visitor or the day has at least 60 seconds left, but less than a full call
+- **THEN** the call starts and is limited to the time left
+
 #### Scenario: Daily allowance is used up
-- **WHEN** the remaining daily time cannot cover a full call
+- **WHEN** less than 60 seconds of the daily time are left
 - **THEN** the backend returns HTTP `429` with `Retry-After` and does not contact the provider
 
 #### Scenario: One visitor uses their allowance
-- **WHEN** a visitor's remaining time, out of 15 minutes per UTC day, cannot cover a full call
+- **WHEN** a visitor has less than 60 seconds left out of their 15 minutes per UTC day
 - **THEN** the backend returns HTTP `429` with code `voice_visitor_limit`
 - **AND** other visitors can still call
 

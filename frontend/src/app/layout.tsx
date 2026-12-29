@@ -7,6 +7,7 @@ import { BackendHealthIndicator } from "@/components/BackendHealthIndicator";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { loadSiteConfig } from "@/lib/content/loader";
 import { DEFAULT_PALETTE, PALETTE_BOOTSTRAP_SCRIPT, PALETTE_COOKIE_NAME, isColorPalette } from "@/lib/color-palettes";
+import { DEFAULT_THEME, THEME_COOKIE_NAME, isTheme } from "@/lib/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,10 +35,12 @@ export default async function RootLayout({
   const locale = headersList.get("x-locale") === "es" ? "es" : "en";
   const nonce = headersList.get("x-nonce") ?? undefined;
   const paletteCookie = cookieStore.get(PALETTE_COOKIE_NAME)?.value;
+  const themeCookie = cookieStore.get(THEME_COOKIE_NAME)?.value;
+  const theme = isTheme(themeCookie) ? themeCookie : DEFAULT_THEME;
   const savedPalette = isColorPalette(paletteCookie) ? paletteCookie : null;
 
   return (
-    <html lang={locale} data-palette={savedPalette ?? DEFAULT_PALETTE} suppressHydrationWarning>
+    <html lang={locale} className={theme} data-palette={savedPalette ?? DEFAULT_PALETTE} suppressHydrationWarning>
       <head>
         {savedPalette === null && (
           <script id="cv-palette-bootstrap" nonce={nonce} dangerouslySetInnerHTML={{ __html: PALETTE_BOOTSTRAP_SCRIPT }} />

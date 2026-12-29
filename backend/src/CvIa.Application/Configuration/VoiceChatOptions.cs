@@ -13,7 +13,8 @@ public sealed class VoiceChatOptions
     /// <summary>Used on the English site. North American voices: <c>meridian</c> (masculine), <c>gleam</c> (feminine).</summary>
     public string EnglishVoice { get; set; } = "meridian";
 
-    public int MaxCallSeconds { get; set; } = 180;
+    /// <summary>A call is shorter when less time is left for the visitor or for the day.</summary>
+    public int MaxCallSeconds { get; set; } = 900;
 
     /// <summary>Total for all visitors in a UTC day.</summary>
     public int MaxSecondsPerDay { get; set; } = 7200;

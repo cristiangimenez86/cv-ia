@@ -5,8 +5,8 @@ using Npgsql;
 namespace CvIa.Api;
 
 /// <summary>
-/// Caps voice time per UTC day, for each visitor and for all of them. A call reserves its full length and returns
-/// what it did not use. Visitor totals stay in memory so that no address is stored; a restart clears them, but not
+/// Caps voice time per UTC day, for each visitor and for all of them. A call reserves the time it may last and
+/// returns what it did not use. Visitor totals stay in memory so that no address is stored; a restart clears them, but not
 /// the shared total kept in the database.
 /// </summary>
 public sealed class VoiceCapacity(
@@ -15,6 +15,9 @@ public sealed class VoiceCapacity(
     TimeProvider timeProvider,
     NpgsqlDataSource? database = null) : IDisposable
 {
+    /// <summary>Leaves room for a short exchange and the goodbye.</summary>
+    internal const int MinimumCallSeconds = 60;
+
     private readonly SemaphoreSlim _calls = new(Math.Max(1, options.Value.MaxConcurrentCalls));
     private readonly Lock _gate = new();
     private readonly Dictionary<string, int> _visitorSeconds = new(StringComparer.Ordinal);
@@ -33,117 +36,139 @@ public sealed class VoiceCapacity(
     internal void LeaveCall() => _calls.Release();
     internal TimeSpan UntilNextDay() => UtcNow.Date.AddDays(1) - UtcNow;
 
-    /// <summary>Returns no reservation when the remaining time cannot cover a full call.</summary>
+    /// <summary>
+    /// Reserves the requested time, or what is left of it. Returns no reservation when what is left is too short for
+    /// a conversation.
+    /// </summary>
     internal async Task<(Reservation? Reservation, Limit Reached)> TryReserveAsync(
         int seconds, string visitor, CancellationToken cancellationToken)
     {
-        var reservation = new Reservation(DateOnly.FromDateTime(UtcNow), seconds, visitor);
-        if (!TryReserveForVisitor(reservation))
+        var day = DateOnly.FromDateTime(UtcNow);
+        var minimum = Math.Min(seconds, MinimumCallSeconds);
+        var forVisitor = ReserveForVisitor(day, seconds, minimum, visitor);
+        if (forVisitor == 0)
         {
             return (null, Limit.Visitor);
         }
 
-        var reserved = false;
+        var granted = 0;
         try
         {
-            reserved = await TryReserveForEveryoneAsync(reservation.Day, seconds, cancellationToken);
-            return reserved ? (reservation, Limit.None) : (null, Limit.Everyone);
+            granted = await ReserveForEveryoneAsync(day, forVisitor, minimum, cancellationToken);
+            return granted > 0 ? (new Reservation(day, granted, visitor), Limit.None) : (null, Limit.Everyone);
         }
         finally
         {
-            if (!reserved)
-            {
-                CorrectVisitor(reservation, -seconds);
-            }
+            CorrectVisitor(day, visitor, granted - forVisitor);
         }
     }
 
-    private bool TryReserveForVisitor(Reservation reservation)
+    /// <summary>The time to grant, or zero when less than the minimum is left.</summary>
+    private static int Grant(int limit, int used, int seconds, int minimum)
+    {
+        var granted = Math.Min(seconds, limit - used);
+        return granted >= minimum ? granted : 0;
+    }
+
+    private int ReserveForVisitor(DateOnly day, int seconds, int minimum, string visitor)
     {
         lock (_gate)
         {
-            if (_visitorDay != reservation.Day)
+            if (_visitorDay != day)
             {
-                _visitorDay = reservation.Day;
+                _visitorDay = day;
                 _visitorSeconds.Clear();
             }
 
-            var total = _visitorSeconds.GetValueOrDefault(reservation.Visitor) + reservation.Seconds;
-            if (total > options.Value.MaxSecondsPerVisitorPerDay)
+            var used = _visitorSeconds.GetValueOrDefault(visitor);
+            var granted = Grant(options.Value.MaxSecondsPerVisitorPerDay, used, seconds, minimum);
+            if (granted > 0)
             {
-                return false;
+                _visitorSeconds[visitor] = used + granted;
             }
 
-            _visitorSeconds[reservation.Visitor] = total;
-            return true;
+            return granted;
         }
     }
 
-    private void CorrectVisitor(Reservation reservation, int correction)
+    private void CorrectVisitor(DateOnly day, string visitor, int correction)
     {
         lock (_gate)
         {
-            if (_visitorDay != reservation.Day)
+            if (_visitorDay != day)
             {
                 return;
             }
 
-            var total = _visitorSeconds.GetValueOrDefault(reservation.Visitor) + correction;
+            var total = _visitorSeconds.GetValueOrDefault(visitor) + correction;
             if (total > 0)
             {
-                _visitorSeconds[reservation.Visitor] = total;
+                _visitorSeconds[visitor] = total;
             }
             else
             {
-                _visitorSeconds.Remove(reservation.Visitor);
+                _visitorSeconds.Remove(visitor);
             }
         }
     }
 
-    private async Task<bool> TryReserveForEveryoneAsync(DateOnly day, int seconds, CancellationToken cancellationToken)
+    private async Task<int> ReserveForEveryoneAsync(DateOnly day, int seconds, int minimum, CancellationToken cancellationToken)
     {
         var limit = options.Value.MaxSecondsPerDay;
-        if (seconds > limit)
-        {
-            return false;
-        }
-
         if (!UsesDatabase)
         {
             lock (_gate)
             {
                 var used = _day == day ? _usedSeconds : 0;
-                if (used + seconds > limit)
+                var granted = Grant(limit, used, seconds, minimum);
+                if (granted > 0)
                 {
-                    return false;
+                    (_day, _usedSeconds) = (day, used + granted);
                 }
 
-                (_day, _usedSeconds) = (day, used + seconds);
-                return true;
+                return granted;
             }
         }
 
-        // A single upsert enforces the allowance across API processes and restarts.
-        await using var command = database!.CreateCommand("""
-            INSERT INTO voice_daily_quota (id, utc_day, seconds) VALUES (1, $1, $2)
-            ON CONFLICT (id) DO UPDATE
-            SET utc_day = EXCLUDED.utc_day,
-                seconds = CASE WHEN voice_daily_quota.utc_day = EXCLUDED.utc_day
-                               THEN voice_daily_quota.seconds + EXCLUDED.seconds ELSE EXCLUDED.seconds END
-            WHERE voice_daily_quota.utc_day < EXCLUDED.utc_day
-               OR (voice_daily_quota.utc_day = EXCLUDED.utc_day AND voice_daily_quota.seconds + EXCLUDED.seconds <= $3)
-            """);
-        command.Parameters.Add(new NpgsqlParameter<DateOnly> { TypedValue = day });
-        command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = seconds });
-        command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit });
-        return await command.ExecuteNonQueryAsync(cancellationToken) == 1;
+        // The row lock enforces the allowance across API processes and restarts.
+        await using var connection = await database!.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using (var create = new NpgsqlCommand(
+            "INSERT INTO voice_daily_quota (id, utc_day, seconds) VALUES (1, $1, 0) ON CONFLICT (id) DO NOTHING", connection, transaction))
+        {
+            create.Parameters.Add(new NpgsqlParameter<DateOnly> { TypedValue = day });
+            await create.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        DateOnly storedDay;
+        int stored;
+        await using (var read = new NpgsqlCommand(
+            "SELECT utc_day, seconds FROM voice_daily_quota WHERE id = 1 FOR UPDATE", connection, transaction))
+        await using (var row = await read.ExecuteReaderAsync(cancellationToken))
+        {
+            await row.ReadAsync(cancellationToken);
+            (storedDay, stored) = (row.GetFieldValue<DateOnly>(0), row.GetInt32(1));
+        }
+
+        var reserved = storedDay > day ? 0 : Grant(limit, storedDay == day ? stored : 0, seconds, minimum);
+        if (reserved > 0)
+        {
+            await using var update = new NpgsqlCommand(
+                "UPDATE voice_daily_quota SET utc_day = $1, seconds = $2 WHERE id = 1", connection, transaction);
+            update.Parameters.Add(new NpgsqlParameter<DateOnly> { TypedValue = day });
+            update.Parameters.Add(new NpgsqlParameter<int> { TypedValue = (storedDay == day ? stored : 0) + reserved });
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return reserved;
     }
 
     /// <summary>Corrects the reservation to the time used, unless a new day has already reset the counter.</summary>
     internal async Task SettleAsync(Reservation reservation, int usedSeconds)
     {
         var correction = usedSeconds - reservation.Seconds;
-        CorrectVisitor(reservation, correction);
+        CorrectVisitor(reservation.Day, reservation.Visitor, correction);
         if (!UsesDatabase)
         {
             lock (_gate)

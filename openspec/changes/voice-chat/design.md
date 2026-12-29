@@ -47,7 +47,7 @@ If step 2 fails the browser never receives the answer, so an unsupervised call c
 
 ### 5. Quota is reserved in seconds
 
-A call reserves 180 seconds. When it ends, the unused part is returned, using the provider's reported usage when available and never less than the 15 seconds billed at creation. PostgreSQL holds the counter when RAG is enabled; otherwise it is in memory. If the API stops unexpectedly the reservation is kept, which errs towards spending less.
+A call reserves up to 900 seconds, or what is left for the visitor or the day. It is rejected when less than 60 seconds are left, which would not fit a short exchange and the goodbye. When it ends, the unused part is returned, using the provider's reported usage when available and never less than the 15 seconds billed at creation. PostgreSQL holds the counter when RAG is enabled; otherwise it is in memory. If the API stops unexpectedly the reservation is kept, which errs towards spending less.
 
 All calls together may use 7,200 seconds per day. Both daily limits were set by Cristian and are configurable.
 

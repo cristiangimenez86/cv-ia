@@ -7,7 +7,7 @@ Visitors can only type to Cristian's digital version. A spoken conversation is c
 - **frontend**: a call button next to the chat input starts a voice call. The panel shows an animated sphere, the live transcript of both sides, the remaining time, and mute and hang-up controls.
 - **frontend**: the microphone is allowed for the site itself only. Two same-origin routes are proxied to the API.
 - **backend**: a voice endpoint exchanges the WebRTC offer, keeps the API key and session configuration on the server, supervises each call over a server connection and ends it on time.
-- **backend**: limits of 3 minutes per call and 120 minutes per UTC day (15 per visitor), enforced on the server.
+- **backend**: limits of 15 minutes per visitor, in one or more calls, and 120 minutes in total per UTC day, enforced on the server.
 - **backend**: voice instructions reuse the chat's grounding rules and add spoken-style, accent and AI-disclosure rules.
 - Voice is available whenever the API has a provider key.
 

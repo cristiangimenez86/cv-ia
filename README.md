@@ -4,6 +4,8 @@ A **web CV** you can actually interact with:
 
 - 🌍 A clean, bilingual CV website (EN/ES)
 - 💬 A chat powered by AI so recruiters or tech leads can ask questions and get **grounded answers based on the CV content**
+- 🎙️ Voice calls with the same digital version of Cristian
+- 📅 A form to arrange an interview, which reaches him by email
 
 This repo is meant to be a **public, reviewable “living CV”**: not just a PDF, but a small product showcasing engineering quality, UX, and safe AI integration.
 
@@ -19,12 +21,29 @@ This repo is meant to be a **public, reviewable “living CV”**: not just a PD
 - ✅ **Browse the CV** like a modern website (fast, readable, ATS-friendly)
 - 📄 **Download the CV as PDF**
 - 🔎 **Ask questions in chat** (“What projects did you build with Azure?”, “What’s your experience with microservices?”) and get answers constrained to the CV
+- 🎙️ **Talk to it**: call from the browser, in Spanish or English, with a live transcript of both sides
+- 📅 **Arrange an interview**: leave your contact details in the chat or after a call
 
 ## AI (Chat) 🤖
 
 - 🧠 The current provider is **OpenAI**
 - 🧩 The backend is designed so the chat capability can be extended to **other providers** without rewriting the whole product (provider integration is isolated behind a service boundary)
 - 🛡️ The chat is built with **safety and predictability** in mind (scope-limited to the CV and with server-side guardrails)
+
+### Voice calls 🎙️
+
+- The browser connects to OpenAI over **WebRTC**. The backend creates each session, so the API key and the instructions never reach the page.
+- The voice is synthetic, and it says that it is an AI when asked. It follows the same grounding rules as the text chat.
+- The backend ends every call itself. By default each visitor has 15 minutes per day, and all visitors share 120.
+
+### Interview requests 📅
+
+- When someone wants to arrange an interview, the chat shows a short form. Only the visitor can send it.
+- Details are **stored first and emailed after**, with retries, so a mail failure does not lose a contact.
+- The conversation is included unless the visitor unticks the box.
+- The form stays hidden until mail delivery is configured.
+
+Settings and local setup for both: `docs/local-integration.md`. Design notes: `openspec/changes/voice-chat/` and `openspec/changes/interview-contact/`.
 
 ## CV content 📝
 
@@ -46,7 +65,7 @@ Run `python scripts/generate-two-page-cv.py --sync-downloads` to regenerate the 
   - `content/{en|es}/sections/*.md`
   - `content/site.json`
 - 🎨 **`frontend/`**: the CV website UI (renders the content, sections, download button, locale/theme)
-- 🧱 **`backend/`**: the API that serves the CV + chat endpoint
+- 🧱 **`backend/`**: the API for the CV, chat, voice calls and interview requests
 - 🐳 **`infra/`**: local infrastructure dependencies (Docker Compose)
 - 🧾 **`openspec/`**: spec-driven development artifacts (proposals, designs, specs, tasks)
 - 📚 **`docs/`**: product/architecture notes and “how things work”
