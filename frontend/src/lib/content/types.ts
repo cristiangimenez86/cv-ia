@@ -47,6 +47,8 @@ export interface ExperienceCompany {
 export interface SiteConfig {
   projectName: string;
   version: string;
+  /** Public address, used in links that search engines and social networks read. */
+  siteUrl: string;
   defaultLocale: Locale;
   languages: Locale[];
   sectionsOrder: string[];

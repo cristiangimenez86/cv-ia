@@ -12,6 +12,7 @@ public static class CvMarkdownSectionIds
         "core-skills",
         "key-achievements",
         "experience",
+        "projects",
         "education",
         "certifications",
         "languages",

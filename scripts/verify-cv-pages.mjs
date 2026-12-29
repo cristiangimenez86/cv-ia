@@ -21,6 +21,7 @@ const requiredSectionIds = [
   "core-skills",
   "key-achievements",
   "experience",
+  "projects",
   "education",
   "certifications",
   "languages",

@@ -7,6 +7,7 @@ const backendOrderedIds = [
   "core-skills",
   "key-achievements",
   "experience",
+  "projects",
   "education",
   "certifications",
   "languages",

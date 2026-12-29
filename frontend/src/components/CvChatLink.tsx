@@ -2,7 +2,7 @@
 
 import { ArrowDownRight } from "lucide-react";
 
-export function CvChatLink() {
+export function CvChatLink({ label = "Chat" }: { label?: string }) {
   return (
     <button
       type="button"
@@ -11,7 +11,7 @@ export function CvChatLink() {
       aria-controls="cv-chat-panel"
       onClick={() => document.querySelector<HTMLButtonElement>(".cv-chat-trigger")?.click()}
     >
-      Chat <ArrowDownRight size={17} strokeWidth={1.6} aria-hidden />
+      {label} <ArrowDownRight size={17} strokeWidth={1.6} aria-hidden />
     </button>
   );
 }

@@ -1,6 +1,7 @@
 {
   "projectName": "CV",
   "version": "01.2027",
+  "siteUrl": "https://cv.cristiangimenez.com",
   "defaultLocale": "en",
   "languages": ["es", "en"],
   "sectionsOrder": [
@@ -8,6 +9,7 @@
     "core-skills",
     "key-achievements",
     "experience",
+    "projects",
     "education",
     "certifications",
     "languages",
@@ -43,6 +45,13 @@
       }
     },
     {
+      "id": "projects",
+      "title": {
+        "en": "Side projects",
+        "es": "Proyectos personales"
+      }
+    },
+    {
       "id": "education",
       "title": {
         "en": "Education",
@@ -74,6 +83,7 @@
   "navSections": [
     "about",
     "experience",
+    "projects",
     "key-achievements",
     "core-skills",
     "education",

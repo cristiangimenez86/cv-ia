@@ -11,6 +11,7 @@ import { CertificationsSection } from "@/components/CertificationsSection";
 import { CoreSkillsSection } from "@/components/CoreSkillsSection";
 import { EducationSection } from "@/components/EducationSection";
 import { KeyAchievementsSection } from "@/components/KeyAchievementsSection";
+import { ProjectsSection } from "@/components/ProjectsSection";
 import { LanguagesSection } from "@/components/LanguagesSection";
 import { ContactSection } from "@/components/ContactSection";
 import { CvHero } from "@/components/CvHero";
@@ -29,14 +30,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { locale } = await params;
   if (!isValidLocale(locale)) return { title: "CV" };
   const config = loadSiteConfig();
-  const title = config.profile?.fullName ?? config.projectName;
-  const headline = config.profile ? getLocalized(config.profile.headline, locale) : null;
-  const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  const siteUrl = rawSiteUrl ? rawSiteUrl.replace(/\/$/, "") : "http://localhost:3000";
+  const name = config.profile?.fullName ?? config.projectName;
+  const headline = config.profile ? getLocalized(config.profile.headline, locale) : "CV";
+  const intro = loadSectionsForLocale(config, locale).find(({ id }) => id === "about")?.intro;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || config.siteUrl).replace(/\/$/, "");
+  const title = `${name} — ${headline}`;
+  const description = intro?.replace(/\*\*/g, "") ?? title;
+  const image = { url: `/assets/share-${locale}.png`, width: 1200, height: 630, alt: title };
   return {
     metadataBase: new URL(siteUrl),
     title,
-    description: headline ? `${title} — ${headline}` : `${title} | CV`,
+    description,
     alternates: {
       canonical: `${siteUrl}/${locale}`,
       languages: {
@@ -45,6 +49,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         "x-default": `${siteUrl}/${config.defaultLocale}`,
       },
     },
+    openGraph: {
+      type: "profile",
+      url: `${siteUrl}/${locale}`,
+      siteName: name,
+      locale: locale === "es" ? "es_ES" : "en_US",
+      title,
+      description,
+      images: [image],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 
@@ -55,6 +69,7 @@ function renderSection(
   switch (section.id) {
     case "about": return <AboutSection section={section} />;
     case "experience": return <ExperienceSection section={section} companies={context.companies} />;
+    case "projects": return <ProjectsSection section={section} locale={context.locale} />;
     case "core-skills": return <CoreSkillsSection section={section} />;
     case "key-achievements": return <KeyAchievementsSection section={section} />;
     case "education": return <EducationSection section={section} />;

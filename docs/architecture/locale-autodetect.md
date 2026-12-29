@@ -44,7 +44,7 @@ An unknown cookie value (e.g. `NEXT_LOCALE=fr`) is ignored by the proxy and the 
 
 ## SEO
 
-Each locale page declares its own canonical URL (`/es` or `/en`, never bare `/`) plus three `<link rel="alternate" hreflang>` tags (`es`, `en`, `x-default → /en`). Base URL is taken from the `NEXT_PUBLIC_SITE_URL` env var (with a localhost fallback for dev). See `frontend/src/app/[locale]/page.tsx → generateMetadata`.
+Each locale page declares its own canonical URL (`/es` or `/en`, never bare `/`) plus three `<link rel="alternate" hreflang>` tags (`es`, `en`, `x-default → /en`). Base URL is `siteUrl` in `content/site.json`; the `NEXT_PUBLIC_SITE_URL` env var overrides it at build time. See `frontend/src/app/[locale]/page.tsx → generateMetadata`.
 
 ## Keeping constants in sync
 
