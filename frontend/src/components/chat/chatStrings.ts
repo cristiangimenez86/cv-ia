@@ -9,7 +9,9 @@ type Locale = "es" | "en";
 
 type ChatPanelStrings = {
   chips: ChatChip[];
+  suggestionsTitle: string;
   greeting: string;
+  voiceInvitation: { before: string; action: string; after: string };
   placeholder: string;
   headerTitle: string;
   closeAria: string;
@@ -17,25 +19,29 @@ type ChatPanelStrings = {
 
 const STRINGS: Record<Locale, ChatPanelStrings> = {
   es: {
-    greeting: "¡Hola! Soy la versión digital de Cristian, una IA que responde a partir de mi CV y de lo que suelo contar en entrevistas. Preguntame lo que me preguntarías en una primera charla.",
+    greeting: "¡Hola! Soy la **versión digital de Cristian**. Pregúntame por mi experiencia y mis proyectos como si estuviéramos en una entrevista.",
+    voiceInvitation: { before: "Puedes escribir o ", action: "hablar por voz", after: " si lo prefieres." },
+    suggestionsTitle: "Preguntas sugeridas",
     chips: [
-      { label: "¿Cómo desarrollás con IA?", value: "¿Cómo desarrollás con IA?" },
-      { label: "¿En qué proyectos trabajaste?", value: "¿En qué proyectos trabajaste?" },
-      { label: "¿Qué buscás en tu próximo rol?", value: "¿Qué buscás en tu próximo rol?" },
+      { label: "¿Qué sistemas de pago has desarrollado?", value: "¿Qué sistemas de pago has desarrollado?" },
+      { label: "¿Cómo usas la IA al programar?", value: "¿Cómo usas la IA al programar?" },
+      { label: "¿Qué buscas en tu próximo trabajo?", value: "¿Qué buscas en tu próximo trabajo?" },
     ],
-    placeholder: "Escribí tu pregunta…",
-    headerTitle: "Cristian, versión digital",
+    placeholder: "Escribe tu pregunta…",
+    headerTitle: "Cristian · IA",
     closeAria: "Cerrar chat",
   },
   en: {
-    greeting: "Hi! I'm Cristian's digital version, an AI that answers from my CV and what I usually share in interviews. Ask me whatever you'd ask in a first call.",
+    greeting: "Hi! I’m **Cristian’s digital version**. Ask me about my experience and projects just as you would in an interview.",
+    voiceInvitation: { before: "You can type or ", action: "talk by voice", after: " if you prefer." },
+    suggestionsTitle: "Suggested questions",
     chips: [
-      { label: "How do you develop with AI?", value: "How do you develop with AI?" },
-      { label: "Which projects have you worked on?", value: "Which projects have you worked on?" },
+      { label: "What payment systems have you built?", value: "What payment systems have you built?" },
+      { label: "How do you use AI when coding?", value: "How do you use AI when coding?" },
       { label: "What are you looking for next?", value: "What are you looking for next?" },
     ],
     placeholder: "Type your question…",
-    headerTitle: "Cristian, digital version",
+    headerTitle: "Cristian · AI",
     closeAria: "Close chat",
   },
 };

@@ -2,8 +2,7 @@
 
 import { useLayoutEffect, useState } from "react";
 
-/** Tailwind `sm` is 640px — panel uses full-screen layout below this width. */
-const MAX_MOBILE_PANEL_PX = 639;
+const MOBILE_QUERY = "(max-width: 760px), (max-width: 1024px) and (pointer: coarse)";
 /** The drawer fills the visual viewport, including when the keyboard opens. */
 const EDGE_PX = 0;
 /** Minimum height so header + a bit of scroll + input stay usable. */
@@ -12,7 +11,7 @@ const MIN_PANEL_HEIGHT_PX = 200;
 export type ChatMobileVisualViewportLayout = { top: number; height: number };
 
 /**
- * Below `sm`, sizes the chat panel to `visualViewport` so the on-screen keyboard leaves
+ * On touch devices and narrow screens, sizes the chat panel to `visualViewport` so the on-screen keyboard leaves
  * messages and input visible (Android Chrome / iOS Safari).
  */
 export function useChatMobileVisualViewport(): ChatMobileVisualViewportLayout | null {
@@ -24,7 +23,7 @@ export function useChatMobileVisualViewport(): ChatMobileVisualViewportLayout | 
       return;
     }
 
-    const mm = window.matchMedia(`(max-width: ${MAX_MOBILE_PANEL_PX}px)`);
+    const mm = window.matchMedia(MOBILE_QUERY);
 
     const sync = () => {
       if (!mm.matches) {

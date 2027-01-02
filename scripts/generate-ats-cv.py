@@ -15,11 +15,8 @@ from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import registerFontFamily
 from reportlab.platypus import KeepTogether, PageBreak, Paragraph, SimpleDocTemplate
-
-from cv_markdown import SITE_CONFIG
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +27,6 @@ clean = shared["clean"]
 INK = colors.HexColor("#252923")
 MUTED = colors.HexColor("#4c574f")
 COPPER = colors.HexColor("#946436")
-LINE = colors.HexColor("#d9d7ce")
 
 registerFontFamily("Segoe", normal="Segoe", bold="SegoeBold", italic="SegoeItalic")
 
@@ -90,30 +86,18 @@ def job(item: dict, *, include_tags: bool = True) -> list:
     return lines
 
 
-def footer(canvas, doc) -> None:
-    canvas.saveState()
-    canvas.setStrokeColor(LINE)
-    canvas.setLineWidth(0.6)
-    canvas.line(doc.leftMargin, 37, A4[0] - doc.rightMargin, 37)
-    canvas.setFillColor(MUTED)
-    canvas.setFont("Segoe", 8)
-    canvas.drawString(doc.leftMargin, 24, f'Cristian Gimenez  ·  {SITE_CONFIG["version"]}')
-    canvas.drawRightString(A4[0] - doc.rightMargin, 24, str(doc.page))
-    canvas.restoreState()
-
-
 def content(locale: str) -> list:
     data = CV[locale]
     es = locale == "es"
-    contact = [
-        "Barcelona, España | +34 685 890 502 | cristiangimenez86@gmail.com" if es else
-        "Barcelona, Spain | +34 685 890 502 | cristiangimenez86@gmail.com",
-        "linkedin.com/in/cristiangimenez86 | github.com/cristiangimenez86 | cv.cristiangimenez.com",
-    ]
+    contact = []
+    for row in shared["contact_rows"](data):
+        labels = [f'<link href="{escape(url)}">{escape(label)}</link>' if url else escape(label)
+                  for label, url in row]
+        contact.append(Paragraph(" | ".join(labels), STYLES["contact"]))
     story: list = [
         paragraph("Cristian Gimenez", "name"),
         paragraph(data["role"].upper(), "role"),
-        *(paragraph(item, "contact") for item in contact),
+        *contact,
         section("Perfil profesional" if es else "Professional Profile"),
         paragraph(data["profile"]),
         paragraph(" · ".join(data["focus"]), "small"),
@@ -126,6 +110,12 @@ def content(locale: str) -> list:
     for item in data["first_jobs"]:
         story.append(KeepTogether(job(item)))
 
+    story.append(paragraph("Formación profesional | Jun 2023 - Dic 2023" if es else
+                           "Professional development | Jun 2023 - Dec 2023", "job"))
+    story.append(paragraph("Pausa profesional para profundizar en Angular y React." if es else
+                           "Career break to study Angular and React.", "small"))
+    story.append(section("Proyecto personal" if es else "Side project"))
+    story.append(paragraph(data["project"], "small"))
     story.extend([PageBreak(), section("Experiencia profesional (continuación)" if es else
                                      "Professional Experience (continued)")])
     ust = data["ust"]
@@ -142,7 +132,7 @@ def content(locale: str) -> list:
 
     story.append(section("Experiencia anterior" if es else "Earlier Experience"))
     for item in data["earlier"]:
-        story.append(paragraph(f'{item["company"]}{item["meta"]}: {item["description"]}', "small"))
+        story.append(paragraph(f'{item["company"]} {item["meta"]}: {item["description"]}', "small"))
 
     story.append(section("Educación" if es else "Education"))
     story.append(paragraph(f'{data["degree"]} - {data["institution"]}', "small"))
@@ -165,7 +155,9 @@ def generate(locale: str, output_dir: Path) -> Path:
         author="Cristian Gimenez",
         subject="Senior software engineer curriculum vitae",
     )
-    doc.build(content(locale), onFirstPage=footer, onLaterPages=footer)
+    doc.build(content(locale))
+    if doc.page != 2:
+        raise ValueError(f"{locale}: expected a two-page ATS CV, got {doc.page}")
     return target
 
 

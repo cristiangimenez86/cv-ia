@@ -20,7 +20,8 @@ export type EducationBlock = {
   institution?: string;
   items?: string[];
 };
-export type SkillGroup = { title: string; skills: string[] };
+type SkillList = { title: string; skills: string[] };
+export type SkillGroup = SkillList & { subgroups: SkillList[] };
 
 const ID_SUFFIX = /\s*\(ID:\s*([^)]+)\)\s*/;
 
@@ -97,6 +98,7 @@ export function parseEducation(body: string): EducationBlock[] {
 
 /**
  * Parses `## Category` blocks where each block lists skills as bullets.
+ * A bullet prefixed with **Label:** forms a separate list within the card.
  * Continuation lines (no leading `-`) extend the previous bullet so authors can
  * wrap long lists across several lines without breaking the rendered chips.
  */
@@ -105,11 +107,17 @@ export function parseSkillGroups(body: string): SkillGroup[] {
   return splitH2Blocks(body)
     .map(({ title, body: blockBody }) => {
       const skills: string[] = [];
+      const subgroups: SkillList[] = [];
       let current: string | null = null;
 
       const flush = () => {
         if (current !== null) {
-          skills.push(...splitTopLevelCommas(current));
+          const labelled = current.match(/^\*\*([^*]+):\*\*\s+(.+)$/);
+          if (labelled) {
+            subgroups.push({ title: labelled[1], skills: splitTopLevelCommas(labelled[2]) });
+          } else {
+            skills.push(...splitTopLevelCommas(current));
+          }
           current = null;
         }
       };
@@ -126,7 +134,7 @@ export function parseSkillGroups(body: string): SkillGroup[] {
       }
       flush();
 
-      return { title, skills };
+      return { title, skills, subgroups };
     })
-    .filter((g) => g.title && g.skills.length > 0);
+    .filter((g) => g.title && (g.skills.length > 0 || g.subgroups.length > 0));
 }

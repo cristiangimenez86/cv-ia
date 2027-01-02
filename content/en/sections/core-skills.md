@@ -1,18 +1,21 @@
 ## Backend
-- .NET 10, Entity Framework, RESTful APIs, Worker Services, Minimal APIs, Polly, xUnit, Moq
+- C#, .NET 8 / .NET 10, ASP.NET Core, REST APIs, Minimal APIs, Worker Services, Polly, Node.js
+
+## Architecture & quality
+- DDD, CQRS, event-driven architecture, microservices, TDD, xUnit, Moq
+
+## Cloud & messaging
+- Azure Functions, Azure Service Bus, Azure Key Vault, AWS Lambda, Amazon API Gateway, Amazon SQS, Amazon SNS
+
+## Data & persistence
+- SQL Server, PostgreSQL, Oracle, Entity Framework Core, Azure Cosmos DB, MongoDB, DynamoDB, Redis
+
+## DevOps & observability
+- Docker, Kubernetes, Terraform, Azure DevOps, GitHub Actions, Bitbucket Pipelines, OpenTelemetry, Application Insights, Grafana, Elasticsearch
 
 ## Frontend
-- Angular, React, TypeScript, JavaScript, Node
+- React, Next.js, Angular, TypeScript, JavaScript, WebRTC
 
-## Data
-- SQL Server, Oracle, DynamoDB, Azure Cosmos DB, MongoDB, Redis
-
-## Cloud & Messaging
-- Azure Functions, Azure Service Bus, Key Vault, Application Insights
-- AWS Lambda, API Gateway, AWS SQS, AWS SNS
-
-## DevOps & Observability
-- Azure DevOps, Bitbucket Pipelines, GitHub Actions, Docker, Kubernetes, Terraform, OpenTelemetry, Grafana, Elastic Search
-
-## Engineering Practices
-- AI SDLC with OpenSpec, DDD, TDD, CQRS, Event-Driven Architecture, Agile, Scrum, Kanban, Claude Code, Cursor
+## Artificial intelligence
+- **AI engineering:** LLM integration, OpenAI API, RAG, vector search with pgvector, AI guardrails and response validation
+- **AI-assisted development:** Spec-driven development with OpenSpec, code generation with Claude Code and Cursor, staged validation (AI SDLC)

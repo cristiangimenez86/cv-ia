@@ -30,8 +30,21 @@ def profile_copy(locale: str) -> tuple[str, list[str]]:
 
 
 def skills(locale: str) -> list[tuple[str, str]]:
+    """Print labelled subgroups as independent entries in both PDF layouts."""
     groups = re.split(r"^## (.+)\n", section_text(locale, "core-skills"), flags=re.MULTILINE)[1:]
-    return [(title, ", ".join(list_items(body))) for title, body in zip(groups[::2], groups[1::2])]
+    entries = []
+    for title, body in zip(groups[::2], groups[1::2]):
+        plain, labelled = [], []
+        for item in list_items(body):
+            match = re.fullmatch(r"\*\*([^*]+):\*\*\s+(.+)", item)
+            if match:
+                labelled.append((match[1], match[2]))
+            else:
+                plain.append(item)
+        if plain:
+            entries.append((title, ", ".join(plain)))
+        entries.extend(labelled)
+    return entries
 
 
 def experience(locale: str) -> dict[str, dict]:

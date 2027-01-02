@@ -124,9 +124,13 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-about-copy p, .cv-achievement-copy, .cv-job-description, .cv-job-achievements { color: var(--muted-hex); font-size: 15px; line-height: 1.77; }
 .cv-about-copy p { max-width: 700px; margin: 0 0 17px; }
 .cv-eyebrow { color: var(--accent-hex); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
-.cv-focus { align-self: start; padding: 22px 23px; border: 1px solid var(--line); border-radius: 12px; background: transparent; transition: border-color .18s; }
-.cv-focus:hover { border-color: var(--accent-hex); }
-.light .cv-focus { background: var(--surface-hex); }
+.cv-focus { align-self: start; padding: 22px 23px; }
+.cv-focus, .cv-side-project-flow li { border: 1px solid var(--line); border-radius: 12px; background: transparent; transition: border-color .18s; }
+.cv-focus:hover, .cv-side-project-flow li:hover { border-color: var(--accent-hex); }
+.light .cv-focus, .light .cv-side-project-flow li { background: var(--surface-hex); }
+@media (hover: none) {
+  .cv-side-project-flow li { border-color: var(--accent-hex); }
+}
 .cv-focus .cv-eyebrow { display: block; margin-bottom: 17px; color: var(--subtle-hex); }
 .cv-focus ul { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
 .cv-focus li { display: flex; align-items: center; gap: 10px; color: var(--text-hex); font-size: 13px; }
@@ -142,6 +146,10 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-skill-number { grid-area: 1 / 2; color: var(--accent-hex); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
 .cv-skill h3 { grid-column: 1 / -1; margin: 16px 0 9px; font-size: 15px; font-weight: 650; letter-spacing: -.02em; }
 .cv-skill p { margin: 0; color: var(--muted-hex); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.cv-skill-wide { grid-column: 1 / -1; min-height: 0; }
+.cv-skill-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.cv-skill-columns > div + div { border-left: 1px solid var(--line); padding-left: 24px; }
+.cv-skill-columns h4 { margin: 0 0 5px; color: var(--accent-hex); font-size: 15px; font-weight: 600; }
 
 .cv-job { display: grid; grid-template-columns: 155px minmax(0, 1fr); gap: 28px; padding: 31px 0 35px; border-bottom: 1px solid var(--line); }
 .cv-job-date { display: grid; align-content: start; gap: 5px; padding-top: 4px; color: var(--subtle-hex); font-size: 12px; line-height: 1.55; }
@@ -159,7 +167,7 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 19px; }
 .cv-side-project .cv-job-description { max-width: none; }
 .cv-side-project-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 22px 0 0; padding: 0; list-style: none; }
-.cv-side-project-flow li { position: relative; display: grid; align-content: start; gap: 4px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-hex); }
+.cv-side-project-flow li { position: relative; display: grid; align-content: start; gap: 4px; padding: 13px 14px; }
 .cv-side-project-flow li:not(:last-child)::after { content: "→" / ""; position: absolute; top: 50%; left: 100%; width: 28px; color: var(--accent-hex); text-align: center; transform: translateY(-50%); }
 .cv-side-project-flow strong, .cv-side-project-decisions dt { color: var(--text-hex); font-size: 15px; font-weight: 640; }
 .cv-side-project-flow span { color: var(--muted-hex); font-size: 13px; line-height: 1.5; }
@@ -194,6 +202,39 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-chat-resize-handle:hover::after, .cv-chat-resize-handle:focus-visible::after, html.cv-chat-resizing .cv-chat-resize-handle::after { opacity: 1; }
 html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; user-select: none !important; }
 .cv-chat-panel .card { background: var(--surface-hex); }
+.cv-chat-suggestions { display: grid; gap: 8px; padding-top: 14px; }
+.cv-chat-suggestions h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  color: var(--muted-hex);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.cv-chat-suggestions h4::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cv-chat-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-hex) 35%, var(--line));
+  border-radius: 10px;
+  color: var(--text-hex);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  transition: border-color .18s, background .18s;
+}
+.cv-chat-question svg { flex: none; color: var(--accent-hex); }
+.cv-chat-question:is(:hover, :focus-visible) {
+  border-color: var(--accent-hex);
+  background: color-mix(in srgb, var(--accent-hex) 8%, transparent);
+}
 .cv-chat-textarea { min-height: 88px; max-height: 216px; overflow-y: hidden; }
 .cv-chat-send { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--subtle-hex); transition: transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease; }
 .cv-chat-send:not(:disabled) { border-color: var(--accent-hex); background: var(--accent-hex); color: var(--button-text); }
@@ -236,7 +277,6 @@ html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; u
   .cv-chat-resize-handle { display: none; }
   .cv-about-grid { grid-template-columns: 1fr; gap: 18px; }
   .cv-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cv-chat-trigger { right: 18px; bottom: 18px; }
 }
 @media (max-width: 530px) {
   .cv-skills { grid-template-columns: 1fr; }
@@ -247,8 +287,36 @@ html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; u
   .cv-footer { display: block; line-height: 1.8; }
   .cv-mobile-actions { display: none; }
 }
-@media (min-width: 560px) and (max-width: 1024px) and (max-height: 600px) and (orientation: landscape) {
-  .cv-chat-trigger { width: 46px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+@media screen and (min-width: 1280px) {
+  .cv-chat-backdrop { display: none; }
+  .cv-chat-panel { box-shadow: -8px 0 32px #0001; }
+}
+@media screen and (max-width: 1279px) {
+  html:has(.cv-chat-panel) { overflow: hidden; }
+}
+.cv-chat-panel { container-type: inline-size; }
+@container (max-width: 370px) {
+  .cv-chat-contact-open { min-height: 40px; }
+  .cv-chat-contact-open span { display: none; }
+}
+@media (max-width: 760px) {
+  .cv-chat-textarea { min-width: 0; font-size: 16px; }
+  .cv-chat-panel { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait), (max-width: 1024px) and (max-height: 600px) and (orientation: landscape) {
+  .cv-chat-trigger {
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+@media screen and (max-height: 500px) {
+  .cv-chat-welcome { margin-bottom: 6px; }
+  .cv-chat-welcome > div { max-width: 100%; padding: 6px 10px; line-height: 1.35; }
+  .cv-chat-suggestions { gap: 4px; padding-top: 0; }
+  .cv-chat-suggestions h4 { margin-bottom: 0; }
+  .cv-chat-question { min-height: 40px; padding-block: 6px; }
+  .cv-chat-input-actions { flex-direction: row; }
+  .cv-chat-textarea { min-height: 42px; max-height: 52px; min-width: 0; font-size: 16px; overflow-y: auto !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -326,6 +394,7 @@ html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; u
   .cv-skill-number { font-size: 7pt; }
   .cv-skill h3 { margin: 10px 0 5px; font-size: 9pt; }
   .cv-skill p { font-size: 7.5pt; line-height: 1.4; }
+  .cv-skill-columns h4 { font-size: 8pt; }
   .cv-jobs { border-top: 1px solid var(--line); }
   .cv-job { grid-template-columns: 27mm minmax(0, 1fr); gap: 5mm; padding: 12px 0; break-inside: avoid; }
   .cv-job-date { gap: 3px; padding-top: 1px; font-size: 7.5pt; line-height: 1.35; }

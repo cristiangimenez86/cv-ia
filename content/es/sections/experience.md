@@ -1,18 +1,16 @@
-## Ingeniero de Software Senior — Pay Retailers
+## Ingeniero de Software Senior — PayRetailers
 **Barcelona, España | Julio 2025 – Presente**
 
 **Proyecto:** Payment Processing
 
-**Contexto:** Plataforma que procesa pagos y se conecta con los sistemas necesarios para completar las transacciones.
-
-**Responsabilidad:** Desarrollo integraciones de procesamiento de pagos y funcionalidades con IA. En el proceso interno de desarrollo con IA (AI SDLC) basado en OpenSpec, valido los requisitos funcionales con Producto y Finanzas, consulto el diseño técnico con Arquitectura y preparo el despliegue con Infraestructura.
+**Responsabilidad:** Desarrollo integraciones de pagos y funcionalidades de IA en .NET. Defino requisitos con Producto y Finanzas y reviso el diseño técnico con Arquitectura.
 
 **Logros:**
-- Migré exitosamente múltiples servicios desde Azure Functions a una arquitectura de workers basada en Service Bus, habilitando despliegues nativos en Kubernetes.
-- Asumí la responsabilidad técnica de entregar una integración de pagos de punta a punta como único desarrollador. Implementé la solución con código generado por IA a partir de especificaciones funcionales y técnicas en OpenSpec y validé cada etapa.
-- Participé en la creación de infraestructura con Terraform y los despliegues a DEV y STG; probé la solución en DEV y corregí incidencias. El equipo de QA ejecutó pruebas automatizadas generadas con IA a partir de los documentos iniciales antes del despliegue a producción.
+- Migré servicios de Azure Functions a workers con Azure Service Bus para desplegarlos en Kubernetes.
+- Como único desarrollador de una integración de pagos, usé especificaciones de OpenSpec y validé en cada etapa el código generado con IA.
+- Colaboré con Infraestructura en el aprovisionamiento con Terraform y los despliegues en desarrollo y preproducción. Probé la integración y corregí incidencias en desarrollo.
 
-**Tecnologías:** .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform, MongoDB
+**Tecnologías:** C#, .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform, MongoDB
 
 
 ## Desarrollador Full Stack .NET Core — Travelport
@@ -20,15 +18,13 @@
 
 **Proyecto:** vPayment
 
-**Contexto:** Solución de pagos virtuales para emisión de tarjetas AMEX y Mastercard.
-
-**Responsabilidad:** Lideré el desarrollo del sistema de generación de tarjetas de crédito virtuales desde el inicio hasta el despliegue, con foco en seguridad y escalabilidad.
+**Responsabilidad:** Lideré el desarrollo del sistema de emisión de tarjetas virtuales Amex y Mastercard desde el diseño hasta el despliegue.
 
 **Logros:**
-- Diseñé la arquitectura del sistema desde cero integrando Azure Functions, Cosmos DB y Key Vault, garantizando seguridad y trazabilidad end-to-end.
-- Implementé Azure Key Vault y Auth0, fortaleciendo la autenticación y la gestión de secretos.
+- Diseñé la arquitectura con Azure Functions y Cosmos DB para mantener la trazabilidad de las operaciones.
+- Integré Auth0 para la autenticación y Azure Key Vault para la gestión de secretos.
 
-**Tecnologías:** .NET 8, Azure Functions, Entity Framework Core, React, Cosmos DB, Azure Key Vault, Docker, Azure Pipelines, Auth0
+**Tecnologías:** C#, .NET 8, Azure Functions, Entity Framework Core, React, Cosmos DB, Azure Key Vault, Docker, Azure Pipelines, Auth0
 
 
 ## Transición de carrera
@@ -64,7 +60,7 @@ Pausa profesional dedicada a formación en tecnologías frontend, incluyendo Ang
 
 **Logros:**
 - Optimicé y refactoricé el código, lo que mejoró su legibilidad y aumentó un 30 % el rendimiento de la aplicación.
-- Alcancé 80% de cobertura de tests escribiendo pruebas unitarias faltantes.
+- Amplié la cobertura de pruebas unitarias al 80 %.
 
 **Tecnologías:** .NET Core 3.1, Microservices Architecture, Oracle, xUnit, Moq
 
@@ -89,8 +85,8 @@ Entregué mejoras de punta a punta en múltiples aplicaciones .NET, con foco en 
 Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando funcionalidades, corrigiendo errores y optimizando el rendimiento.
 
 **Logros:**
-- Mejoré la estabilidad de la app, reduciendo incidentes de conectividad en 40%.
-- Aumenté el feedback positivo en tiendas de aplicaciones en 20%.
+- Reduje un 40 % las incidencias de conectividad.
+- Aumenté un 20 % las reseñas positivas en las tiendas de aplicaciones.
 
 **Tecnologías:** .NET Core 2, AWS (CloudFront, CloudWatch, API Gateway, EC2, Lambda, DynamoDB, Redis, S3, SQS, SNS, SES), Azure DevOps, Octopus Deploy
 
@@ -105,7 +101,7 @@ Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando
 **Responsabilidad:** Reescribí la aplicación desde cero y acompañé la migración de más de 200 clientes a la nueva plataforma.
 
 **Logros:**
-- Reduje errores en órdenes de trabajo de producción en 30% mediante validaciones mejoradas.
+- Reduje un 30 % los errores en las órdenes de producción al mejorar las validaciones.
 - Mejoré la experiencia de usuario con una interfaz AngularJS rediseñada.
 
 **Tecnologías:** .NET Web API, AngularJS, SQL Server, Entity Framework
@@ -121,7 +117,7 @@ Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando
 **Responsabilidad:** Mejoré el sistema para habilitar consulta de saldo, recargas y actualización de datos personales en una experiencia más estable.
 
 **Logros:**
-- Desarrollé un portal seguro y confiable para más de 200.000 usuarios activos, mejorando la estabilidad del sistema y reduciendo errores de transacción en 20%.
+- Desarrollé un portal de pagos para más de 200.000 usuarios activos y reduje un 20 % los errores de transacción.
 
 **Tecnologías:** .NET Web API, AngularJS, SQL Server, Entity Framework
 
@@ -131,13 +127,8 @@ Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando
 
 **Proyecto:** IntraBus
 
-**Contexto:** Solución interna orientada a mejorar la comunicación operativa de choferes y procesos administrativos.
-
-**Responsabilidad:** Trabajé con stakeholders del negocio para definir alcance, plazos y prioridades mientras implementaba y desplegaba la solución.
-
 **Logros:**
-- Entregué un canal de comunicación más confiable para choferes de colectivos, reduciendo malentendidos causados por comunicación informal.
-- Reduje el uso de papel en 70% al reemplazar planillas horarias y formularios de licencias por flujos digitales.
+- Desarrollé y desplegué un canal de comunicación interna para choferes. Digitalicé los horarios y las solicitudes de licencia, lo que redujo el consumo de papel un 70 %.
 
 **Tecnologías:** AngularJS 1.x, ASP.NET Web API 2, OAuth2, Entity Framework, SQL Server
 
@@ -147,13 +138,7 @@ Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando
 
 **Proyecto:** Tenaris - Dispatch Planning
 
-**Contexto:** Sistema de logística para distribuir tubos de acero desde la fábrica, principalmente por barco y también por camión. Planificaba rutas, asignaba la carga a los distintos transportes y permitía hacer el seguimiento de las entregas.
-
-**Responsabilidad:** Formé parte del equipo que desarrolló el backend del sistema de distribución de tubos de acero de Tenaris.
-
-**Logros:**
-- Contribuí a mejorar el backend para que los usuarios pudieran consultar y actualizar en tiempo real los datos de los despachos por barco y camión.
-- Colaboré con el equipo de backend en mejoras que agilizaron la planificación de despachos y el seguimiento de entregas, y ayudaron a reducir los errores manuales.
+**Responsabilidad:** Desarrollé con el equipo de backend funciones para consultar y actualizar en tiempo real los despachos marítimos y terrestres de Tenaris.
 
 **Tecnologías:** ASP.NET MVC 3, WCF Services, Entity Framework, SQL Server
 
@@ -163,10 +148,7 @@ Mejoré una aplicación de alto tráfico con miles de usuarios activos agregando
 
 **Proyecto:** NeoEnergia
 
-Implementé soluciones en SharePoint 2010 combinando funcionalidades out-of-the-box y desarrollo personalizado para necesidades empresariales de colaboración.
-
 **Logros:**
-- Creé un layout común para 8 empresas del grupo NeoEnergia.
-- Integré funcionalidades compartidas entre compañías para habilitar alta y baja según disponibilidad.
+- Creé una interfaz de SharePoint para ocho empresas de NeoEnergia con funcionalidades compartidas que cada una podía activar por separado.
 
 **Tecnologías:** SharePoint 2010, Visual Studio, SharePoint Designer

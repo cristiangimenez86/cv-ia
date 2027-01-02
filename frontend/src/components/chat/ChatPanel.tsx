@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { CalendarPlus, MessageCircle, X } from "lucide-react";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatInput } from "./ChatInput";
+import { ChatVoiceButton } from "./ChatVoiceButton";
 import { useChatMobileVisualViewport } from "./useChatMobileVisualViewport";
 import { getChatPanelStrings } from "./chatStrings";
 import { createMessageId } from "./messageId";
@@ -31,9 +32,12 @@ const CHAT_WIDTH_STORAGE_KEY = "cv-ia-chat-width";
 const DEFAULT_CHAT_WIDTH = 430;
 const MIN_CHAT_WIDTH = 340;
 const MAX_CHAT_WIDTH = 960;
+const DOCK_MIN_WIDTH = 1280;
 
 function maxChatWidth() {
-  return Math.min(MAX_CHAT_WIDTH, Math.max(MIN_CHAT_WIDTH, window.innerWidth - 64));
+  // In split view keep enough room for navigation and a readable CV.
+  const reserved = window.innerWidth >= DOCK_MIN_WIDTH ? 840 : 64;
+  return Math.min(MAX_CHAT_WIDTH, Math.max(MIN_CHAT_WIDTH, window.innerWidth - reserved));
 }
 
 function clampChatWidth(width: number) {
@@ -68,6 +72,7 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
   const mobileVv = useChatMobileVisualViewport();
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [docked, setDocked] = useState(false);
   const [panelWidth, setPanelWidth] = useState(DEFAULT_CHAT_WIDTH);
   const [availableWidth, setAvailableWidth] = useState(MAX_CHAT_WIDTH);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -94,6 +99,7 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
 
   useLayoutEffect(() => {
     const syncWidth = () => {
+      setDocked(window.innerWidth >= DOCK_MIN_WIDTH);
       setAvailableWidth(maxChatWidth());
       setPanelWidth((width) => clampChatWidth(width));
     };
@@ -114,6 +120,17 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
       document.documentElement.classList.remove("cv-chat-resizing");
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".cv-shell");
+    if (!shell) return;
+    if (docked) shell.style.setProperty("--cv-dock", `${panelWidth}px`);
+    else shell.inert = true;
+    return () => {
+      shell.inert = false;
+      shell.style.removeProperty("--cv-dock");
+    };
+  }, [docked, panelWidth, locale]);
 
   function saveWidth(width: number) {
     const nextWidth = clampChatWidth(width);
@@ -200,7 +217,7 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
     <div
       id="cv-chat-panel"
       role="dialog"
-      aria-modal="true"
+      aria-modal={!docked}
       aria-label={ui.headerTitle}
       ref={panelRef}
       className="cv-chat-panel fixed right-0 top-0 bottom-0 z-50 flex flex-col overflow-hidden"
@@ -238,7 +255,20 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
 
       <ChatMessageList
         messages={messages}
+        greetingAction={voice.available && !inCall && (
+          <p className="mt-1.5">
+            {ui.voiceInvitation.before}
+            <ChatVoiceButton
+              onClick={voice.open}
+              label={voiceStrings.open}
+              disabled={isLoading}
+              inlineLabel={ui.voiceInvitation.action}
+            />
+            {ui.voiceInvitation.after}
+          </p>
+        )}
         chips={inCall ? undefined : ui.chips}
+        suggestionsTitle={ui.suggestionsTitle}
         onChipClick={sendMessage}
         isLoading={isLoading}
         mobileViewportHeight={mobileVv?.height}
@@ -311,9 +341,9 @@ function ChatPanelHeader({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {onContact && (
-          <button type="button" onClick={onContact} className="cv-chat-contact-open">
+          <button type="button" onClick={onContact} className="cv-chat-contact-open" aria-label={contactLabel} title={contactLabel}>
             <CalendarPlus className="h-4 w-4" aria-hidden />
-            {contactLabel}
+            <span>{contactLabel}</span>
           </button>
         )}
         <button
@@ -358,7 +388,10 @@ function useContactOfferAfterCall(
 
 function useFocusOnMount(ref: React.RefObject<HTMLTextAreaElement | null>) {
   useEffect(() => {
-    const timer = setTimeout(() => ref.current?.focus(), 100);
+    const timer = setTimeout(() => {
+      if (window.matchMedia("(pointer: fine)").matches) ref.current?.focus({ preventScroll: true });
+      else document.querySelector<HTMLButtonElement>(".cv-chat-close")?.focus({ preventScroll: true });
+    }, 100);
     return () => clearTimeout(timer);
   }, [ref]);
 }
@@ -376,7 +409,7 @@ function useFocusAfterReply(
   useEffect(() => {
     const previously = wasLoading.current;
     wasLoading.current = isLoading;
-    if (previously && !isLoading) {
+    if (previously && !isLoading && window.matchMedia("(pointer: fine)").matches && document.activeElement === document.body) {
       const id = requestAnimationFrame(() => {
         ref.current?.focus({ preventScroll: true });
       });

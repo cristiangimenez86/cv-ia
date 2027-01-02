@@ -107,12 +107,12 @@
     "phone": "+34 685 890 502",
     "links": [
       { "label": "LinkedIn", "href": "https://www.linkedin.com/in/cristiangimenez86/" },
-      { "label": "GitHub", "href": "https://github.com/cristiangimenez86/cv-ia" }
+      { "label": "GitHub", "href": "https://github.com/cristiangimenez86" }
     ],
     "photoSrc": "/assets/profile.jpg"
   },
   "experienceCompanies": [
-    { "name": "Pay Retailers", "logo": "/assets/PayRetailers-Logo.png", "url": "https://www.payretailers.com" },
+    { "name": "PayRetailers", "logo": "/assets/PayRetailers-Logo.png", "url": "https://www.payretailers.com" },
     { "name": "Travelport", "logo": "/assets/Travelport-logo.png", "url": "https://www.travelport.com" },
     { "name": "UST", "logo": "/assets/UST-logo.png", "url": "https://www.ust.com" },
     { "name": "Freelance", "logo": "/assets/Freelance-logo.png", "url": "#" },
