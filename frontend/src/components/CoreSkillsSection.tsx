@@ -3,7 +3,7 @@ import { parseSkillGroups } from "@/lib/markdown/sections";
 import { SectionHeading } from "@/components/sectionIcons";
 import { BrainCircuit, Braces, Cloud, Database, GitBranch, Layers3, Monitor } from "lucide-react";
 
-const SKILL_ICONS = [Braces, Monitor, Database, Layers3, Cloud, GitBranch, BrainCircuit];
+const SKILL_ICONS = [Braces, Layers3, Cloud, Database, GitBranch, Monitor, BrainCircuit];
 
 type CoreSkillsSectionProps = {
   section: SectionContent;
@@ -22,13 +22,23 @@ export function CoreSkillsSection({ section }: CoreSkillsSectionProps) {
         {groups.map((group, i) => {
           const Icon = SKILL_ICONS[i % SKILL_ICONS.length];
           return (
-            <article key={i} className="cv-skill">
+            <article key={group.title} className={group.subgroups.length ? "cv-skill cv-skill-wide" : "cv-skill"}>
               <div className="cv-skill-top">
                 <span className="cv-skill-icon"><Icon size={20} strokeWidth={1.6} aria-hidden /></span>
                 <h3>{group.title}</h3>
                 <span className="cv-skill-number" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
               </div>
-              <p>{group.skills.join(", ")}</p>
+              {group.skills.length > 0 && <p>{group.skills.join(", ")}</p>}
+              {group.subgroups.length > 0 && (
+                <div className="cv-skill-columns">
+                  {group.subgroups.map(({ title, skills }) => (
+                    <div key={title}>
+                      <h4>{title}</h4>
+                      <p>{skills.join(", ")}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </article>
           );
         })}

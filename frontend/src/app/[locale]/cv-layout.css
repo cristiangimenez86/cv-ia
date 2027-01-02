@@ -487,7 +487,10 @@
 }
 
 @media screen {
-  .cv-skill:last-child:nth-child(7) { grid-column: 1 / -1; min-height: 0; }
+  @container (max-width: 600px) {
+    .cv-skill-columns { grid-template-columns: 1fr; gap: 16px; }
+    .cv-skill-columns > div + div { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  }
   .cv-shell { margin-right: var(--cv-dock, 0px); }
   @media (min-width: 1280px) {
     body:has(.cv-chat-panel) .cv-content { padding-inline: 34px; }
