@@ -15,4 +15,4 @@ kpis:
 ---
 I’ve spent 14+ years building software in Argentina, New Zealand, Australia and Spain. At Travelport, I led development of a virtual card issuance system. At PayRetailers, I was the sole developer on a payment integration.
 
-I work with Product and Finance to define how each integration should behave. I document technical decisions in OpenSpec and validate AI-generated code at each stage of development.
+I work with Product, Finance, Architecture and Infrastructure to define what each integration needs to achieve. I document technical decisions in OpenSpec and validate AI-generated code at every stage, from implementation through production deployment.

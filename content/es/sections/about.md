@@ -15,4 +15,4 @@ kpis:
 ---
 Llevo más de 14 años desarrollando software en Argentina, Nueva Zelanda, Australia y España. En Travelport lideré el desarrollo de un sistema de emisión de tarjetas virtuales. En PayRetailers fui el único desarrollador de una integración de pagos.
 
-Trabajo con Producto y Finanzas para definir qué debe resolver cada integración. Uso OpenSpec para documentar las decisiones técnicas y valido por etapas el código generado con IA.
+Trabajo con los equipos de Producto, Finanzas, Arquitectura e Infraestructura para definir qué debe resolver cada integración. Documento las decisiones técnicas en OpenSpec y valido el código generado con IA en cada etapa, desde la implementación hasta el despliegue en producción.
