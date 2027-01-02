@@ -387,8 +387,7 @@
   .cv-shell { display: block; }
   .cv-sidebar, .cv-topline-controls { display: none; }
   .cv-mobile-bar {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 10;
     display: flex;
     align-items: center;
@@ -428,9 +427,10 @@
   }
   .cv-mobile-menu::backdrop { background: #0007; }
   html:has(.cv-mobile-menu[open]) { overflow: hidden; }
-  .cv-content { padding: 0 23px 90px; }
+  .cv-main { scroll-margin-top: 64px; }
+  .cv-content { padding: 0 23px calc(90px + env(safe-area-inset-bottom)); }
   .cv-topline { padding-top: 21px; }
-  .cv-section-wrap section { scroll-margin-top: 84px; }
+  #experience-ust, #experience-metrocard { scroll-margin-top: 30px; }
   .cv-hero { padding: 29px 0 20px; }
 }
 
