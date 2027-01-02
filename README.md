@@ -53,7 +53,7 @@ All website text lives in **Markdown** (plus a small `site.json` for profile/nav
 - 🌐 **Bilingual-friendly** (EN/ES)
 - 🔎 **Machine-readable** so the chat/AI can answer using the CV text as its grounding source
 
-The PDF files in `output/pdf/` have two versions per language: the designed two-page CV (`cv-cristian-gimenez-{es|en}.pdf`) and a two-page, single-column version for application systems (`cv-cristian-gimenez-{es|en}-ats.pdf`). The website download serves the designed version from `backend/src/CvIa.Api/Assets/Cv/`.
+The PDF files in `output/pdf/` have two versions per language: the designed two-page CV (`cv-cristian-gimenez-{es|en}.pdf`) and a two-page, single-column version for application systems (`cv-cristian-gimenez-{es|en}-ats.pdf`). The frontend copies both editions into `public/cv/` on `npm run dev` and `npm run build`. After regenerating PDFs during development, run `npm --prefix frontend run predev` to refresh them. The API still serves the designed version independently.
 
 The web and PDF editions share their introduction and focus areas from the frontmatter in each language's `about.md`. The PDF generators also read the skills, highlights and updated project results from the section Markdown. The two-page editions keep a shorter selection of details than the full web CV.
 

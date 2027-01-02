@@ -18,9 +18,7 @@ export function CvHero({ profile, fallbackName, locale, headline, intro, kpis }:
   const es = locale === "es";
   const name = profile?.fullName ?? fallbackName;
   const surnameStart = profile ? name.lastIndexOf(" ") : -1;
-  const metricLabels = es
-    ? ["años en ingeniería de software", "locales de Burger King integrados", "mejora de rendimiento en Dell"]
-    : ["years in software engineering", "Burger King stores integrated", "performance gain at Dell"];
+  const metricTargets = ["#experience", "#experience-ust", "#experience-metrocard"];
 
   return (
     <header className="cv-hero">
@@ -49,28 +47,30 @@ export function CvHero({ profile, fallbackName, locale, headline, intro, kpis }:
             <li>{es ? "Autorizado para trabajar en la UE" : "Authorised to work in the EU"}</li>
           </ul>
           <div className="cv-hero-actions">
-            <CvPdfDownloadButton fetchUrl={`/api/v1/cv?lang=${locale}`} locale={locale} variant="header"
-              downloadLabel={es ? "Descargar CV" : "Download CV"} />
+            <CvPdfDownloadButton locale={locale} />
             {profile && (
               <a className="cv-button" href={`mailto:${profile.email}`}>
                 <Mail size={18} strokeWidth={1.6} aria-hidden />{es ? "Contactar" : "Contact"}
               </a>
             )}
-            <div className="cv-hero-links">
-              <a className="cv-hero-link" href="#experience">
-                {es ? "Ver experiencia" : "View experience"} <ArrowDown size={17} strokeWidth={1.6} aria-hidden />
-              </a>
-              <CvChatLink />
-            </div>
+          </div>
+          <div className="cv-hero-links">
+            <a className="cv-hero-link" href="#experience">
+              {es ? "Experiencia" : "Experience"} <ArrowDown size={17} strokeWidth={1.6} aria-hidden />
+            </a>
+            <CvChatLink label={es ? "Chat con IA" : "Ask my AI"} />
+            <a className="cv-hero-link" href="#projects">
+              {es ? "Cómo hice este CV" : "How I built this CV"}
+            </a>
           </div>
         </div>
         {kpis.length > 0 && (
           <ul className="cv-metrics" aria-label={es ? "Trayectoria en números" : "Career highlights"}>
-            {kpis.slice(0, metricLabels.length).map((kpi, index) => (
+            {kpis.slice(0, metricTargets.length).map((kpi, index) => (
               <li className="cv-metric" key={kpi.caption}>
-                <a href={index === 0 ? "#experience" : "#experience-ust"}>
+                <a href={metricTargets[index]}>
                   <strong>{kpi.value.replace(/^~/, "≈").replace(/(\d)%$/, "$1 %")}</strong>
-                  <span>{metricLabels[index]}</span>
+                  <span>{kpi.caption}</span>
                 </a>
               </li>
             ))}

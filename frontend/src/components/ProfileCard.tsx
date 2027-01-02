@@ -9,7 +9,6 @@ import { getTelHref, getWhatsAppUrl } from "@/lib/profile";
 type ProfileCardProps = {
   profile: Profile;
   locale: Locale;
-  cvPdfFetchUrl: string;
 };
 
 /**
@@ -20,13 +19,10 @@ type ProfileCardProps = {
 export function ProfileCard({
   profile,
   locale,
-  cvPdfFetchUrl,
 }: ProfileCardProps) {
   const headline = getLocalized(profile.headline, locale);
   const location = getLocalized(profile.location, locale);
   const whatsappUrl = profile.phone ? getWhatsAppUrl(profile.phone) : null;
-
-  const downloadPdfLabel = locale === "es" ? "Descargar PDF" : "Download PDF";
 
   return (
     <aside className="w-full">
@@ -110,12 +106,7 @@ export function ProfileCard({
 
         {/* PDF download — JSON export can be re-added here + downloadJson prop + page.tsx payload */}
         <div className="space-y-2 border-t border-divider pt-3">
-          <CvPdfDownloadButton
-            fetchUrl={cvPdfFetchUrl}
-            locale={locale}
-            variant="profile"
-            downloadLabel={downloadPdfLabel}
-          />
+          <CvPdfDownloadButton locale={locale} />
         </div>
       </div>
     </aside>

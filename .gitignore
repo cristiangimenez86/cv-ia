@@ -21,3 +21,5 @@ backend/src/CvIa.Api/appsettings.Development.json
 CLAUDE.local.md
 # Emails written by local development
 .local/
+/frontend/public/cv/
+/scripts/__pycache__/

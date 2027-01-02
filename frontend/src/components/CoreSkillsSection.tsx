@@ -1,9 +1,9 @@
 import type { SectionContent } from "@/lib/content/types";
 import { parseSkillGroups } from "@/lib/markdown/sections";
 import { SectionHeading } from "@/components/sectionIcons";
-import { Braces, Cloud, Database, GitBranch, Layers3, Monitor } from "lucide-react";
+import { BrainCircuit, Braces, Cloud, Database, GitBranch, Layers3, Monitor } from "lucide-react";
 
-const SKILL_ICONS = [Braces, Monitor, Database, Cloud, GitBranch, Layers3];
+const SKILL_ICONS = [Braces, Monitor, Database, Layers3, Cloud, GitBranch, BrainCircuit];
 
 type CoreSkillsSectionProps = {
   section: SectionContent;

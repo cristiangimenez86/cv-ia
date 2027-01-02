@@ -1,24 +1,18 @@
 ---
-intro: "I develop payment systems with **.NET and Azure**. I design and deliver end-to-end solutions using **AI** to generate code from functional and technical specifications."
+intro: "I build payment systems with **C#, .NET and Azure**, from architecture through deployment. I also integrate **generative AI** into production services."
 focusAreas:
   - Payment systems
-  - .NET backend and architecture
-  - AI-assisted development with OpenSpec
+  - .NET architecture
+  - Distributed services on Azure
   - Language model integration
-  - Cloud and distributed services
-  - Full-stack development
 kpis:
   - value: "14+"
-    caption: "Years of experience"
+    caption: "years in software engineering"
   - value: "300"
-    caption: "Stores integrated at UST"
-  - value: "~30%"
-    caption: "Performance gain on Dell project"
-  - value: "~80%"
-    caption: "Test coverage on Dell project"
+    caption: "Burger King stores integrated"
+  - value: "200K+"
+    caption: "active Metrocard users"
 ---
-Senior Software Engineer with 14+ years of experience in .NET, Azure, and React. I design and build payment integrations, cloud services, and scalable applications from architecture through deployment.
+I’ve spent 14+ years building software in Argentina, New Zealand, Australia and Spain. At Travelport, I led development of a virtual card issuance system. At PayRetailers, I was the sole developer on a payment integration.
 
-At PayRetailers, I was the sole developer on a payment integration and owned its technical delivery from start to finish. I validated requirements with Product and Finance, consulted Architecture on the technical design, and prepared for deployment with Infrastructure. I implemented the solution in stages using AI-generated code based on OpenSpec specifications and validated each stage before moving on.
-
-I have also integrated generative AI into production systems through backend services that consume language models and vendor APIs. I participate in testing, fixes, and deployments, focusing on quality, observability, and security.
+I work with Product and Finance to define how each integration should behave. I document technical decisions in OpenSpec and validate AI-generated code at each stage of development.

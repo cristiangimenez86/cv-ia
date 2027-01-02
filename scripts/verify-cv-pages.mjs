@@ -5,7 +5,7 @@ import {
   waitForExit,
   waitForHttpOk
 } from "./lib/process-utils.mjs";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -130,6 +130,16 @@ try {
     }
     if (!html.toLowerCase().includes("<h1")) {
       throw new Error(`Missing H1 heading on /${locale}`);
+    }
+    for (const suffix of ["", "-ats"]) {
+      const file = `cv-cristian-gimenez-${locale}${suffix}.pdf`;
+      assert.ok(html.includes(`href="/cv/${file}"`), `Missing download for ${file}`);
+      const pdf = await readFile(path.join(frontendDir, "public/cv", file));
+      assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+      assert.deepEqual(pdf, await readFile(path.join("output/pdf", file)));
+    }
+    for (const id of ["experience-ust", "experience-metrocard"]) {
+      assert.ok(html.includes(`href="#${id}"`) && html.includes(`id="${id}"`), `Broken metric: ${id}`);
     }
     for (const sectionId of requiredSectionIds) {
       if (!html.includes(`id="${sectionId}"`)) {

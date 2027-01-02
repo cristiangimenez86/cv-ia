@@ -1,18 +1,16 @@
-## Senior Software Engineer — Pay Retailers
+## Senior Software Engineer — PayRetailers
 **Barcelona, Spain | July 2025 – Present**
 
 **Project:** Payment Processing
 
-**Context:** Platform that processes payments and connects to the systems needed to complete transactions.
-
-**Responsibility:** I develop payment processing integrations and AI-enabled features. Within PayRetailers’ internal AI-assisted development process (AI SDLC) based on OpenSpec, I validate functional requirements with Product and Finance, consult Architecture on the technical design, and prepare for deployment with Infrastructure.
+**Responsibility:** I build payment integrations and AI features in .NET. I define requirements with Product and Finance and review designs with the Architecture team.
 
 **Achievements:**
-- Successfully migrated multiple services from Azure Functions to Service Bus–based worker architecture, enabling Kubernetes-native deployments.
-- Owned the end-to-end technical delivery of a payment integration as the sole developer. I implemented the solution using AI-generated code based on functional and technical specifications in OpenSpec and validated each stage.
-- Took part in provisioning infrastructure with Terraform and deploying to DEV and STG; I tested the solution in DEV and fixed issues. The QA team ran AI-generated automated tests based on the initial documents before production deployment.
+- Migrated services from Azure Functions to workers using Azure Service Bus for deployment on Kubernetes.
+- Owned a payment integration as its sole developer, using OpenSpec specifications to generate code with AI and validating each implementation stage.
+- Helped provision infrastructure with Terraform and deploy to development and staging. Tested the integration and fixed issues in development.
 
-**Technologies:** .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform, MongoDB
+**Technologies:** C#, .NET 10, Azure Service Bus, Azure Cosmos DB, Docker, Kubernetes, Terraform, MongoDB
 
 
 ## Full Stack .NET Core Developer — Travelport
@@ -20,15 +18,13 @@
 
 **Project:** vPayment
 
-**Context:** Virtual payment solution for AMEX and Mastercard card generation.
-
-**Responsibility:** Led the development of the virtual credit card generation system from inception to deployment, ensuring high security and scalability.
+**Responsibility:** Led the development of a virtual Amex and Mastercard issuance system from design through deployment.
 
 **Achievements:**
-- Architected the system from scratch integrating Azure Functions, Cosmos DB, and Key Vault, ensuring security and end-to-end traceability.
-- Implemented Azure Key Vault and Auth0, strengthening authentication and secrets management.
+- Designed the architecture with Azure Functions and Cosmos DB to trace operations end to end.
+- Integrated Auth0 for authentication and Azure Key Vault for secrets management.
 
-**Technologies:** .NET 8, Azure Functions, Entity Framework Core, React, Cosmos DB, Azure Key Vault, Docker, Azure Pipelines, Auth0
+**Technologies:** C#, .NET 8, Azure Functions, Entity Framework Core, React, Cosmos DB, Azure Key Vault, Docker, Azure Pipelines, Auth0
 
 
 ## Career Transition
@@ -131,13 +127,8 @@ Enhanced a high-traffic application with thousands of active users by adding new
 
 **Project:** IntraBus
 
-**Context:** Internal operational solution focused on driver communication and administrative workflow digitization.
-
-**Responsibility:** Worked with business stakeholders to define scope, timelines, and delivery priorities while implementing and deploying the solution.
-
 **Achievements:**
-- Delivered a more reliable communication channel for bus drivers, reducing misunderstandings caused by informal communication.
-- Reduced paper usage by 70% by replacing timetable and leave forms with online workflows.
+- Built and deployed a driver communication platform. Digitising timetables and leave requests cut paper use by 70%.
 
 **Technologies:** AngularJS 1.x, ASP.NET Web API 2, OAuth2, Entity Framework, SQL Server
 
@@ -147,26 +138,17 @@ Enhanced a high-traffic application with thousands of active users by adding new
 
 **Project:** Tenaris - Dispatch Planning
 
-**Context:** Logistics system for distributing steel pipes from the factory, primarily by ship and also by truck. It planned routes, allocated cargo to vehicles and vessels, and tracked deliveries.
-
-**Responsibility:** I was part of the team that developed the backend for Tenaris’s steel pipe distribution system.
-
-**Achievements:**
-- Contributed to backend improvements that let users view and update dispatch information for sea and road shipments in real time.
-- Worked with the backend team on improvements that streamlined dispatch planning and delivery tracking and helped reduce manual errors.
+**Responsibility:** Worked on the backend that let Tenaris staff view and update sea and road shipments in real time.
 
 **Technologies:** ASP.NET MVC 3, WCF Services, Entity Framework, SQL Server
 
 
-## SharePoint 2010 Developer Administrator — Neoris
+## SharePoint 2010 Developer and Administrator — Neoris
 **Rosario, Argentina | November 2011 – July 2013**
 
 **Project:** NeoEnergia
 
-Implemented SharePoint 2010 solutions combining out-of-the-box capabilities and custom development for enterprise collaboration needs.
-
 **Achievements:**
-- Created a common layout for 8 companies within the NeoEnergia group.
-- Consolidated shared functionalities so each company could enable or disable them based on availability.
+- Built a shared SharePoint layout for eight NeoEnergia companies, allowing each to enable features independently.
 
 **Technologies:** SharePoint 2010, Visual Studio, SharePoint Designer

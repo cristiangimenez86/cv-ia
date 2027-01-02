@@ -51,9 +51,9 @@ const ACHIEVEMENTS_RE =
   /\*\*(Achievements|Logros):\*\*\s*\r?\n([\s\S]*?)(?=\*\*(?:Project|Proyecto|Achievements|Logros|Technologies|Tecnolog[íi]as)|$)/i;
 const TECH_RE = /\*\*(Technologies|Tecnolog[íi]as):\*\*\s*([^\n]+)/i;
 const PROJECT_BLOCK_RE =
-  /\*\*(Project|Proyecto):\*\*[^\r\n]+\r?\n\r?\n([\s\S]*?)(?=\*\*(?:Achievements|Logros):\*\*|$)/i;
+  /\*\*(Project|Proyecto):\*\*[^\r\n]+\r?\n\r?\n([\s\S]*?)(?=\*\*(?:Achievements|Logros|Technologies|Tecnolog[íi]as):\*\*|$)/i;
 const NO_PROJECT_BLOCK_RE =
-  /\*\*[^*]+\*\*\s*\r?\n\r?\n([\s\S]*?)(?=\*\*(?:Achievements|Logros):\*\*|$)/i;
+  /\*\*[^*]+\*\*\s*\r?\n\r?\n([\s\S]*?)(?=\*\*(?:Achievements|Logros|Technologies|Tecnolog[íi]as):\*\*|$)/i;
 const SECTION_LABEL_PREFIX = /^\*\*(Project|Proyecto|Technologies|Tecnolog[íi]as)/i;
 
 function parseLocationAndDates(rest: string): { location: string; dates: string } {

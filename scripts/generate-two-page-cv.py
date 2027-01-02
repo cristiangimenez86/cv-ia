@@ -90,6 +90,16 @@ def bullet(c: canvas.Canvas, text: str, x: float, top: float,
     return text_block(c, text, x + 11, top, width - 11, size, leading)
 
 
+def contact_rows(data: dict) -> list:
+    profile = SITE_CONFIG["profile"]
+    urls = [link["href"] for link in profile["links"]] + [SITE_CONFIG["siteUrl"]]
+    return [
+        [(data["location"], None), (profile["phone"], "tel:" + profile["phone"].replace(" ", "")),
+         (profile["email"], "mailto:" + profile["email"])],
+        [(url.removeprefix("https://").removeprefix("www.").rstrip("/"), url) for url in urls],
+    ]
+
+
 def header(c: canvas.Canvas, data: dict, second: bool = False) -> float:
     c.setFillColor(PAPER)
     c.rect(0, 0, PAGE_W, PAGE_H, stroke=0, fill=1)
@@ -118,14 +128,21 @@ def header(c: canvas.Canvas, data: dict, second: bool = False) -> float:
     line(c, MARGIN, PAGE_H - MARGIN - 40, PAGE_W - MARGIN)
 
     top = PAGE_H - MARGIN - 50
-    left = f'{data["location"]}    |    +34 685 890 502    |    cristiangimenez86@gmail.com'
-    text_block(c, left, MARGIN, top, WIDTH, 8.65, 11.5, MUTED)
-    links = "linkedin.com/in/cristiangimenez86    |    github.com/cristiangimenez86    |    cv.cristiangimenez.com"
-    text_block(c, links, MARGIN, top - 15, WIDTH, 8.4, 11.2, COPPER)
-    c.linkURL("mailto:cristiangimenez86@gmail.com", (MARGIN + 255, top - 12, MARGIN + 440, top + 1), relative=0)
-    c.linkURL("https://www.linkedin.com/in/cristiangimenez86", (MARGIN, top - 28, MARGIN + 160, top - 14), relative=0)
-    c.linkURL("https://github.com/cristiangimenez86", (MARGIN + 166, top - 28, MARGIN + 340, top - 14), relative=0)
-    c.linkURL("https://cv.cristiangimenez.com", (MARGIN + 344, top - 28, PAGE_W - MARGIN, top - 14), relative=0)
+    for index, row in enumerate(contact_rows(data)):
+        x = MARGIN
+        baseline = top - 9 - index * 15
+        c.setFont("Segoe", 8.65)
+        c.setFillColor(COPPER if index else MUTED)
+        for label, url in row:
+            if x > MARGIN:
+                separator = "   |   "
+                c.drawString(x, baseline, separator)
+                x += pdfmetrics.stringWidth(separator, "Segoe", 8.65)
+            c.drawString(x, baseline, label)
+            end = x + pdfmetrics.stringWidth(label, "Segoe", 8.65)
+            if url:
+                c.linkURL(url, (x, baseline - 3, end, baseline + 9), relative=0)
+            x = end
     return top - 31
 
 
@@ -313,7 +330,7 @@ def featured_job(locale: str, project: str, title: str, date: str, company: str)
         "date": date,
         "company": company,
         "context": entry["context"],
-        "responsibility": entry["responsibility"] if project == "Payment Processing" else "",
+        "responsibility": entry["responsibility"],
         "bullets": entry["bullets"],
         "tags": entry["tags"],
     }
@@ -341,7 +358,8 @@ CV = {
         "location": "Barcelona, Spain",
         "labels": ["Profile", "Key Achievements", "Skills", "Experience", "Experience / Continued", "Earlier Roles", "Education & Certifications", "Languages"],
         "profile": profiles["en"][0],
-        "focus": profiles["en"][1],
+        "focus": [*profiles["en"][1], "Authorised to work in the EU"],
+        "project": "Interactive CV (2026 - present) | Built a bilingual interview assistant with Next.js, .NET 10, OpenAI, PostgreSQL and pgvector. It retrieves answers from my CV and supports voice calls over WebRTC.",
         "achievements": list_items(section_text("en", "key-achievements")),
         "skills": read_skills("en"),
         "first_jobs": [
@@ -357,7 +375,7 @@ CV = {
              "bullets": ["Improved app stability, reducing connectivity-related issues by 40%.", "Increased positive feedback on app stores by 20%."],
              "tags": [".NET Core 2", "AWS (EC2, Lambda, DynamoDB, Redis, SQS, SNS, SES)", "Azure DevOps", "Octopus Deploy"]},
             {"title": "Full Stack Developer", "date": "Jun 2016 - Jun 2018", "company": "Stratos Technology Partners · Christchurch, New Zealand", "context": "",
-             "bullets": ["WineWorks: Rebuilt a legacy application from scratch, migrating 200+ clients. Reduced production errors by 30%.", "Metrocard: Developed a secure payment portal for 200K+ active users, reducing transaction errors by 20%."],
+             "bullets": ["WineWorks: Rebuilt a legacy application, helped migrate 200+ clients and reduced work order errors by 30%.", "Metrocard: Developed a secure payment portal for 200K+ active users, reducing transaction errors by 20%."],
              "tags": [".NET Web API", "AngularJS", "SQL Server", "Entity Framework"]},
         ],
         "earlier": [
@@ -365,7 +383,7 @@ CV = {
             {"company": "Globant", "meta": "· Jul 2013 - Nov 2015 · Rosario, Argentina", "description": tenaris_summary("en")},
             {"company": "Neoris", "meta": "· Nov 2011 - Jul 2013 · Rosario, Argentina", "description": "SharePoint 2010 solutions for the NeoEnergia group (8 companies)."},
         ],
-        "degree": "BSc Computer Systems Analysis",
+        "degree": "BSc in Computer Systems Analysis",
         "institution": "Instituto Superior San Pablo, Villa Constitución, Argentina",
         "courses": ["Angular: Zero to Expert (2023)", "React: Zero to Expert (2023)", "AI Eng. with Claude Code (2026)"],
         "certifications": [("Google Associate Cloud Engineer", "April 2023 · ID: aOL1JI"), ("Google Cloud Digital Leader", "December 2022 · ID: QSLPH9")],
@@ -374,9 +392,10 @@ CV = {
     "es": {
         "role": SITE_CONFIG["profile"]["headline"]["es"],
         "location": "Barcelona, España",
-        "labels": ["Perfil", "Logros Clave", "Habilidades", "Experiencia", "Experiencia / Continuación", "Roles Anteriores", "Educación & Certificaciones", "Idiomas"],
+        "labels": ["Perfil", "Logros Clave", "Habilidades", "Experiencia", "Experiencia / Continuación", "Roles Anteriores", "Educación y certificaciones", "Idiomas"],
         "profile": profiles["es"][0],
-        "focus": profiles["es"][1],
+        "focus": [*profiles["es"][1], "Permiso de trabajo en la UE"],
+        "project": "CV interactivo (2026 - actualidad) | Desarrollé un asistente bilingüe con Next.js, .NET 10, OpenAI, PostgreSQL y pgvector. Busca información en mi CV y permite llamadas de voz con WebRTC.",
         "achievements": list_items(section_text("es", "key-achievements")),
         "skills": read_skills("es"),
         "first_jobs": [
@@ -389,10 +408,10 @@ CV = {
              "bullets": projects["es"]["Freelance"]["bullets"],
              "tags": [".NET Core", ".NET Framework", "SQL Server", "Entity Framework", "REST APIs"]},
             {"title": "Desarrollador .NET Core", "date": "Oct 2018 - Abr 2019", "company": "Adrenalin Media · Sydney, Australia", "context": "Hungry Jack's (Burger King) - app de alto tráfico con miles de usuarios activos.",
-             "bullets": ["Mejoré la estabilidad de la app, reduciendo incidentes de conectividad en 40%.", "Aumenté el feedback positivo en tiendas de aplicaciones en 20%."],
+             "bullets": ["Reduje un 40 % las incidencias de conectividad.", "Aumenté un 20 % las reseñas positivas en las tiendas de aplicaciones."],
              "tags": [".NET Core 2", "AWS (EC2, Lambda, DynamoDB, Redis, SQS, SNS, SES)", "Azure DevOps", "Octopus Deploy"]},
             {"title": "Desarrollador Full Stack", "date": "Jun 2016 - Jun 2018", "company": "Stratos Technology Partners · Christchurch, Nueva Zelanda", "context": "",
-             "bullets": ["WineWorks: Reescribí app legacy desde cero, migrando 200+ clientes. Reduje errores en órdenes de producción en 30%.", "Metrocard: Portal de pagos seguro para 200K+ usuarios del transporte público, reduciendo errores de transacción en 20%."],
+             "bullets": ["WineWorks: Modernicé la aplicación y ayudé a migrar a más de 200 clientes. Reduje un 30 % los errores en órdenes de producción.", "Metrocard: Reduje un 20 % los errores de transacción en un portal de pagos con más de 200.000 usuarios activos."],
              "tags": [".NET Web API", "AngularJS", "SQL Server", "Entity Framework"]},
         ],
         "earlier": [
@@ -400,7 +419,7 @@ CV = {
             {"company": "Globant", "meta": "· Jul 2013 - Nov 2015 · Rosario, Argentina", "description": tenaris_summary("es")},
             {"company": "Neoris", "meta": "· Nov 2011 - Jul 2013 · Rosario, Argentina", "description": "Soluciones SharePoint 2010 para el grupo NeoEnergia (8 empresas)."},
         ],
-        "degree": "Lic. en Análisis de Sistemas",
+        "degree": "Licenciatura en Análisis de Sistemas Informáticos",
         "institution": "Instituto Superior San Pablo, Villa Constitución, Argentina",
         "courses": ["Angular: De cero a Experto (2023)", "React: De cero a Experto (2023)", "Ing. IA con Claude Code (2026)"],
         "certifications": [("Google Associate Cloud Engineer", "Abril 2023 · ID: aOL1JI"), ("Google Cloud Digital Leader", "Diciembre 2022 · ID: QSLPH9")],
@@ -430,6 +449,8 @@ def generate(locale: str, target: Path) -> None:
     for index, item in enumerate(data['first_jobs']):
         # The PayRetailers migration is already listed in the highlights.
         y = job(c, item, y, compact=True, skip_lead_bullet=index == 0)
+    y = section(c, '05', "Proyecto personal" if locale == "es" else "Side project", y)
+    y = text_block(c, data["project"], MARGIN, y, WIDTH, 8.7, 11.5, MUTED) - 8
     if y < 42:
         raise ValueError(f'{locale} first page overflows: y={y:.1f}')
     print(f'{locale} page 1 bottom: {y:.1f} pt')
@@ -437,15 +458,15 @@ def generate(locale: str, target: Path) -> None:
     c.showPage()
 
     y = header(c, data, second=True)
-    y = section(c, '04', data['labels'][4], y)
+    y = section(c, '06', data['labels'][4], y)
     y = ust_job(c, data['ust'], y)
     for item in data['later_jobs']:
         y = job(c, item, y, compact=True)
-    y = section(c, '05', data['labels'][5], y)
-    y = earlier_roles(c, data['earlier'], y) - 2
-    y = section(c, '06', data['labels'][6], y)
+    y = section(c, '07', data['labels'][5], y)
+    y = earlier_roles(c, data['earlier'], y) - 6
+    y = section(c, '08', data['labels'][6], y)
     y = education(c, data, y)
-    y = section(c, '07', data['labels'][7], y)
+    y = section(c, '09', data['labels'][7], y)
     y = languages(c, data['languages'], y)
     if y < 42:
         raise ValueError(f'{locale} second page overflows: y={y:.1f}')

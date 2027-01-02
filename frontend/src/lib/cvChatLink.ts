@@ -3,8 +3,6 @@ import { CV_SECTION_ID_SET } from "./cvSectionIds";
 const LOCALE_PATTERN = /^\/(en|es)\/?$/;
 
 export type CvPdfChatLink = {
-  /** Same-origin path + query, e.g. `/api/v1/cv?lang=es` */
-  fetchPath: string;
   lang: "en" | "es";
 };
 
@@ -34,7 +32,6 @@ export function parseCvPdfChatLink(href: string | undefined): CvPdfChatLink | nu
       return null;
     }
     return {
-      fetchPath: `/api/v1/cv?lang=${langRaw}`,
       lang: langRaw,
     };
   } catch {

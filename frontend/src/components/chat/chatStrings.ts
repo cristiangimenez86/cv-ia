@@ -17,25 +17,25 @@ type ChatPanelStrings = {
 
 const STRINGS: Record<Locale, ChatPanelStrings> = {
   es: {
-    greeting: "¡Hola! Soy la versión digital de Cristian, una IA que responde a partir de mi CV y de lo que suelo contar en entrevistas. Preguntame lo que me preguntarías en una primera charla.",
+    greeting: "¡Hola! Soy el asistente de IA de Cristian. Respondo a partir de su CV y de las respuestas que preparó para entrevistas.",
     chips: [
       { label: "¿Cómo desarrollás con IA?", value: "¿Cómo desarrollás con IA?" },
-      { label: "¿En qué proyectos trabajaste?", value: "¿En qué proyectos trabajaste?" },
+      { label: "¿Qué hiciste en pagos?", value: "¿Qué hiciste en pagos?" },
       { label: "¿Qué buscás en tu próximo rol?", value: "¿Qué buscás en tu próximo rol?" },
     ],
     placeholder: "Escribí tu pregunta…",
-    headerTitle: "Cristian, versión digital",
+    headerTitle: "Cristian · IA",
     closeAria: "Cerrar chat",
   },
   en: {
-    greeting: "Hi! I'm Cristian's digital version, an AI that answers from my CV and what I usually share in interviews. Ask me whatever you'd ask in a first call.",
+    greeting: "Hi! I’m Cristian’s AI assistant. I use his CV and prepared interview answers to respond to your questions.",
     chips: [
       { label: "How do you develop with AI?", value: "How do you develop with AI?" },
-      { label: "Which projects have you worked on?", value: "Which projects have you worked on?" },
+      { label: "What have you built in payments?", value: "What have you built in payments?" },
       { label: "What are you looking for next?", value: "What are you looking for next?" },
     ],
     placeholder: "Type your question…",
-    headerTitle: "Cristian, digital version",
+    headerTitle: "Cristian · AI",
     closeAria: "Close chat",
   },
 };

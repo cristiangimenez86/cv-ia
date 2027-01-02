@@ -37,8 +37,11 @@ export function ChatMessageList({
   const latest = messages[messages.length - 1];
   const voiceLength = latest?.voice ? latest.content.length : 0;
 
-  /* Auto-scroll to bottom on new messages or loading state change */
+  // On short screens show the beginning of the welcome message before the suggestions.
+  const greetingOnly = messages.length === 1 && latest?.localOnly && !latest.contactForm;
+
   useEffect(() => {
+    if (greetingOnly) return;
     const form = formRef.current;
     const list = listRef.current;
     if (form && list && latest?.contactForm && form.offsetHeight > list.clientHeight) {
@@ -47,16 +50,16 @@ export function ChatMessageList({
     } else {
       endRef.current?.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages.length, latest?.id, latest?.contactForm, voiceLength, isLoading]);
+  }, [greetingOnly, messages.length, latest?.id, latest?.contactForm, voiceLength, isLoading]);
 
   useEffect(() => {
-    if (mobileViewportHeight === undefined) return;
+    if (mobileViewportHeight === undefined || greetingOnly) return;
     const frame = requestAnimationFrame(() => {
       const list = listRef.current;
       if (list) list.scrollTop = list.scrollHeight;
     });
     return () => cancelAnimationFrame(frame);
-  }, [mobileViewportHeight]);
+  }, [mobileViewportHeight, greetingOnly]);
 
   return (
     <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">

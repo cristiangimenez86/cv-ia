@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import rehypeSanitize from "rehype-sanitize";
 import type { ReactNode } from "react";
 import { normalizeCvSectionHref, parseCvPdfChatLink } from "@/lib/cvChatLink";
-import { downloadCvPdfClient } from "@/lib/cvPdfDownload";
+import { cvPdfPath } from "@/lib/cvPdfDownload";
 
 type ChatAssistantMarkdownProps = {
   content: string;
@@ -134,9 +134,9 @@ function AssistantLink({
   const pdf = parseCvPdfChatLink(href);
   if (pdf) {
     return (
-      <PdfLinkButton fetchUrl={pdf.fetchPath} lang={pdf.lang}>
+      <a href={cvPdfPath(pdf.lang)} download className="font-medium text-primary underline underline-offset-2">
         {children}
-      </PdfLinkButton>
+      </a>
     );
   }
 
@@ -157,27 +157,5 @@ function AssistantLink({
     >
       {children}
     </a>
-  );
-}
-
-function PdfLinkButton({
-  fetchUrl,
-  lang,
-  children,
-}: {
-  fetchUrl: string;
-  lang: "en" | "es";
-  children?: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      className="inline cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-primary underline underline-offset-2 hover:opacity-90"
-      onClick={() => {
-        void downloadCvPdfClient(fetchUrl, `cv-${lang}`);
-      }}
-    >
-      {children}
-    </button>
   );
 }

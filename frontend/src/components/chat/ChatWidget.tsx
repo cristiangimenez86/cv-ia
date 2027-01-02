@@ -29,11 +29,12 @@ const FAB_ARIA: Record<string, { open: string; close: string }> = {
  * Render once in the root layout.
  * Reads locale reactively from the URL so UI strings update on locale toggle.
  *
- * Click outside closes the drawer; messages persist when reopened.
+ * Narrow screens use a dismissible overlay. On wide screens the CV remains interactive.
  */
 export function ChatWidget({ contactEmail }: { contactEmail: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const opener = useRef<HTMLElement | null>(null);
   const closingHistoryRef = useRef(false);
   const pathname = usePathname();
 
@@ -62,6 +63,7 @@ export function ChatWidget({ contactEmail }: { contactEmail: string }) {
   }, []);
 
   const open = useCallback(() => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closingHistoryRef.current = false;
     if (!isChatHistoryEntry()) {
       // Give browser Back a same-page entry to return to while closing the chat.
@@ -84,7 +86,18 @@ export function ChatWidget({ contactEmail }: { contactEmail: string }) {
     }
   }, []);
 
-  const dismissForNavigation = useCallback(() => setIsOpen(false), []);
+  useEffect(() => {
+    if (isOpen || !opener.current) return;
+    const previous = opener.current;
+    opener.current = null;
+    if (previous.isConnected && previous !== document.body) previous.focus({ preventScroll: true });
+    else document.querySelector<HTMLButtonElement>(".cv-chat-trigger")?.focus({ preventScroll: true });
+  }, [isOpen]);
+
+  const dismissForNavigation = useCallback(() => {
+    opener.current = null;
+    setIsOpen(false);
+  }, []);
 
   /* Top bar (z-50) sits above the chat backdrop (z-40); close when user interacts with the header. */
   useEffect(() => {

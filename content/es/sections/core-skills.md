@@ -1,18 +1,20 @@
 ## Backend
-- .NET 10, Entity Framework, RESTful APIs, Worker Services, Minimal APIs, Polly, xUnit, Moq
+- C#, .NET 10, ASP.NET Core, Entity Framework Core, REST APIs, Worker Services, Minimal APIs, Polly, Node.js
 
 ## Frontend
-- Angular, React, TypeScript, JavaScript, Node
+- React, Next.js, Angular, TypeScript, JavaScript, WebRTC
 
 ## Datos
-- SQL Server, Oracle, DynamoDB, Azure Cosmos DB, MongoDB, Redis
+- SQL Server, PostgreSQL, Azure Cosmos DB, Redis, MongoDB, DynamoDB, Oracle
 
-## Cloud & Mensajería
-- Azure Functions, Azure Service Bus, Key Vault, Application Insights
-- AWS Lambda, API Gateway, AWS SQS, AWS SNS
+## Prácticas de ingeniería
+- DDD, TDD, CQRS, arquitectura orientada a eventos, xUnit, Moq, Scrum, Kanban
 
-## DevOps & Observabilidad
-- Azure DevOps, Bitbucket Pipelines, GitHub Actions, Docker, Kubernetes, Terraform, OpenTelemetry, Grafana, Elastic Search
+## Cloud y mensajería
+- Azure Functions, Azure Service Bus, Key Vault, Application Insights, AWS Lambda, API Gateway, Amazon SQS, Amazon SNS
 
-## Prácticas de Ingeniería
-- AI SDLC con OpenSpec, DDD, TDD, CQRS, Event-Driven Architecture, Agile, Scrum, Kanban, Claude Code, Cursor
+## DevOps y observabilidad
+- Docker, Kubernetes, Terraform, Azure DevOps, GitHub Actions, Bitbucket Pipelines, OpenTelemetry, Grafana, Elasticsearch
+
+## Ingeniería de IA
+- Integración de LLM, OpenAI API, RAG, búsqueda vectorial con pgvector, validación de respuestas, OpenSpec, Claude Code, Cursor

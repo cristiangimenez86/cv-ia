@@ -1,5 +1,5 @@
-- Migrated multiple services from Azure Functions to a Service Bus worker architecture, enabling Kubernetes-native deployments.
-- Led an end-to-end virtual credit card system (AMEX/Mastercard) from inception to deployment with high security and scalability.
-- Integrated 300 Burger King stores into an existing ecosystem via a .NET hosted service with business validations.
-- Improved a Dell application's performance by approximately 30% and raised unit test coverage to about 80%.
-- Reduced connectivity-related issues in a high-traffic app by ~40% and increased app store positive feedback by ~20%.
+- Migrated services from Azure Functions to workers using Azure Service Bus so they could run on Kubernetes.
+- Led the design and delivery of a system for issuing virtual Amex and Mastercard cards.
+- Integrated 300 Burger King stores in Portugal into the Spanish platform using a .NET service.
+- Reduced transaction errors by 20% on Metrocard, a payment portal with over 200,000 active users.
+- Improved a Dell application's performance by about 30% and raised unit test coverage to 80%.
