@@ -255,6 +255,7 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
       <ChatMessageList
         messages={messages}
         chips={inCall ? undefined : ui.chips}
+        suggestionsTitle={ui.suggestionsTitle}
         onChipClick={sendMessage}
         isLoading={isLoading}
         mobileViewportHeight={mobileVv?.height}

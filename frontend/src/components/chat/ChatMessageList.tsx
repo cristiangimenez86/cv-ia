@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { ChatAssistantMarkdown } from "./ChatAssistantMarkdown";
 import type { ChatMessage, ChatChip } from "./types";
 
 type ChatMessageListProps = {
   messages: ChatMessage[];
   chips?: ChatChip[];
+  suggestionsTitle: string;
   onChipClick?: (value: string) => void;
   isLoading?: boolean;
   mobileViewportHeight?: number;
@@ -22,6 +24,7 @@ type ChatMessageListProps = {
 export function ChatMessageList({
   messages,
   chips,
+  suggestionsTitle,
   onChipClick,
   isLoading,
   mobileViewportHeight,
@@ -69,7 +72,7 @@ export function ChatMessageList({
       ) : (
         <div
           key={msg.id}
-          className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+          className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} ${greetingOnly ? "cv-chat-welcome" : ""}`}
         >
           <div
             className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
@@ -92,17 +95,19 @@ export function ChatMessageList({
       ))}
 
       {/* Suggestion chips — visible until the visitor sends a message */}
-      {messages.length <= 1 && chips && chips.length > 0 && (
-        <div className="flex flex-wrap gap-2 pt-1">
+      {greetingOnly && chips && chips.length > 0 && (
+        <div role="group" aria-label={suggestionsTitle} className="cv-chat-suggestions">
+          <h4>{suggestionsTitle}</h4>
           {chips.map((chip) => (
             <button
               key={chip.value}
               type="button"
               disabled={isLoading}
               onClick={() => onChipClick?.(chip.value)}
-              className="profile-card-btn inline-flex min-h-9 items-center rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-foreground hover:border-primary/50 disabled:opacity-50"
+              className="cv-chat-question"
             >
               {chip.label}
+              <ArrowUpRight size={16} aria-hidden />
             </button>
           ))}
         </div>

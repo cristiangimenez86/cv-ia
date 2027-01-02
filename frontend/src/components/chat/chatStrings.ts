@@ -9,6 +9,7 @@ type Locale = "es" | "en";
 
 type ChatPanelStrings = {
   chips: ChatChip[];
+  suggestionsTitle: string;
   greeting: string;
   placeholder: string;
   headerTitle: string;
@@ -17,21 +18,23 @@ type ChatPanelStrings = {
 
 const STRINGS: Record<Locale, ChatPanelStrings> = {
   es: {
-    greeting: "¡Hola! Soy el asistente de IA de Cristian. Respondo a partir de su CV y de las respuestas que preparó para entrevistas.",
+    greeting: "¡Hola! Soy la **versión digital de Cristian**. Pregúntame por mi experiencia y mis proyectos como si estuviéramos en una entrevista.",
+    suggestionsTitle: "Preguntas sugeridas",
     chips: [
-      { label: "¿Cómo desarrollás con IA?", value: "¿Cómo desarrollás con IA?" },
-      { label: "¿Qué hiciste en pagos?", value: "¿Qué hiciste en pagos?" },
-      { label: "¿Qué buscás en tu próximo rol?", value: "¿Qué buscás en tu próximo rol?" },
+      { label: "¿Qué sistemas de pago has desarrollado?", value: "¿Qué sistemas de pago has desarrollado?" },
+      { label: "¿Cómo usas la IA al programar?", value: "¿Cómo usas la IA al programar?" },
+      { label: "¿Qué buscas en tu próximo trabajo?", value: "¿Qué buscas en tu próximo trabajo?" },
     ],
-    placeholder: "Escribí tu pregunta…",
+    placeholder: "Escribe tu pregunta…",
     headerTitle: "Cristian · IA",
     closeAria: "Cerrar chat",
   },
   en: {
-    greeting: "Hi! I’m Cristian’s AI assistant. I use his CV and prepared interview answers to respond to your questions.",
+    greeting: "Hi! I’m **Cristian’s digital version**. Ask me about my experience and projects just as you would in an interview.",
+    suggestionsTitle: "Suggested questions",
     chips: [
-      { label: "How do you develop with AI?", value: "How do you develop with AI?" },
-      { label: "What have you built in payments?", value: "What have you built in payments?" },
+      { label: "What payment systems have you built?", value: "What payment systems have you built?" },
+      { label: "How do you use AI when coding?", value: "How do you use AI when coding?" },
       { label: "What are you looking for next?", value: "What are you looking for next?" },
     ],
     placeholder: "Type your question…",

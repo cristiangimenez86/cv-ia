@@ -198,6 +198,39 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-chat-resize-handle:hover::after, .cv-chat-resize-handle:focus-visible::after, html.cv-chat-resizing .cv-chat-resize-handle::after { opacity: 1; }
 html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; user-select: none !important; }
 .cv-chat-panel .card { background: var(--surface-hex); }
+.cv-chat-suggestions { display: grid; gap: 8px; padding-top: 14px; }
+.cv-chat-suggestions h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 4px;
+  color: var(--muted-hex);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.cv-chat-suggestions h4::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.cv-chat-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-hex) 35%, var(--line));
+  border-radius: 10px;
+  color: var(--text-hex);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  transition: border-color .18s, background .18s;
+}
+.cv-chat-question svg { flex: none; color: var(--accent-hex); }
+.cv-chat-question:is(:hover, :focus-visible) {
+  border-color: var(--accent-hex);
+  background: color-mix(in srgb, var(--accent-hex) 8%, transparent);
+}
 .cv-chat-textarea { min-height: 88px; max-height: 216px; overflow-y: hidden; }
 .cv-chat-send { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-raised); color: var(--subtle-hex); transition: transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease; }
 .cv-chat-send:not(:disabled) { border-color: var(--accent-hex); background: var(--accent-hex); color: var(--button-text); }
@@ -273,6 +306,11 @@ html.cv-chat-resizing, html.cv-chat-resizing * { cursor: ew-resize !important; u
   }
 }
 @media screen and (max-height: 500px) {
+  .cv-chat-welcome { margin-bottom: 6px; }
+  .cv-chat-welcome > div { max-width: 100%; padding: 6px 10px; line-height: 1.35; }
+  .cv-chat-suggestions { gap: 4px; padding-top: 0; }
+  .cv-chat-suggestions h4 { margin-bottom: 0; }
+  .cv-chat-question { min-height: 40px; padding-block: 6px; }
   .cv-chat-input-actions { flex-direction: row; }
   .cv-chat-textarea { min-height: 42px; max-height: 52px; min-width: 0; font-size: 16px; overflow-y: auto !important; }
 }
