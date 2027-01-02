@@ -124,9 +124,13 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-about-copy p, .cv-achievement-copy, .cv-job-description, .cv-job-achievements { color: var(--muted-hex); font-size: 15px; line-height: 1.77; }
 .cv-about-copy p { max-width: 700px; margin: 0 0 17px; }
 .cv-eyebrow { color: var(--accent-hex); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
-.cv-focus { align-self: start; padding: 22px 23px; border: 1px solid var(--line); border-radius: 12px; background: transparent; transition: border-color .18s; }
-.cv-focus:hover { border-color: var(--accent-hex); }
-.light .cv-focus { background: var(--surface-hex); }
+.cv-focus { align-self: start; padding: 22px 23px; }
+.cv-focus, .cv-side-project-flow li { border: 1px solid var(--line); border-radius: 12px; background: transparent; transition: border-color .18s; }
+.cv-focus:hover, .cv-side-project-flow li:hover { border-color: var(--accent-hex); }
+.light .cv-focus, .light .cv-side-project-flow li { background: var(--surface-hex); }
+@media (hover: none) {
+  .cv-side-project-flow li { border-color: var(--accent-hex); }
+}
 .cv-focus .cv-eyebrow { display: block; margin-bottom: 17px; color: var(--subtle-hex); }
 .cv-focus ul { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
 .cv-focus li { display: flex; align-items: center; gap: 10px; color: var(--text-hex); font-size: 13px; }
@@ -159,7 +163,7 @@ html.theme-transition, html.theme-transition *, html.theme-transition *::before,
 .cv-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 19px; }
 .cv-side-project .cv-job-description { max-width: none; }
 .cv-side-project-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin: 22px 0 0; padding: 0; list-style: none; }
-.cv-side-project-flow li { position: relative; display: grid; align-content: start; gap: 4px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-hex); }
+.cv-side-project-flow li { position: relative; display: grid; align-content: start; gap: 4px; padding: 13px 14px; }
 .cv-side-project-flow li:not(:last-child)::after { content: "→" / ""; position: absolute; top: 50%; left: 100%; width: 28px; color: var(--accent-hex); text-align: center; transform: translateY(-50%); }
 .cv-side-project-flow strong, .cv-side-project-decisions dt { color: var(--text-hex); font-size: 15px; font-weight: 640; }
 .cv-side-project-flow span { color: var(--muted-hex); font-size: 13px; line-height: 1.5; }
