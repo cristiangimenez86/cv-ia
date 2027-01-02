@@ -93,7 +93,7 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
 
   useFocusOnMount(inputRef);
   useFocusAfterReply(inputRef, isLoading || inCall);
-  useGreetingSeed(ui.greeting, setMessages);
+  useGreetingSeed(voice.available ? ui.voiceGreeting : ui.greeting, setMessages);
   useEscapeToClose(onClose);
 
   useLayoutEffect(() => {
