@@ -143,7 +143,7 @@ export function ChatWidget({ contactEmail }: { contactEmail: string }) {
           className="cv-chat-trigger"
         >
           <MessageCircle className="chat-icon" size={19} strokeWidth={1.8} aria-hidden />
-          {locale === "es" ? "Hablá con mi versión digital" : "Talk to my digital version"}
+          {locale === "es" ? "Habla con mi versión digital" : "Talk to my digital version"}
         </button>
       )}
     </>
