@@ -256,7 +256,16 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
       <ChatMessageList
         messages={messages}
         greetingAction={voice.available && !inCall && (
-          <ChatVoiceButton onClick={voice.open} label={voiceStrings.open} disabled={isLoading} showLabel />
+          <p className="mt-1.5">
+            {ui.voiceInvitation.before}
+            <ChatVoiceButton
+              onClick={voice.open}
+              label={voiceStrings.open}
+              disabled={isLoading}
+              inlineLabel={ui.voiceInvitation.action}
+            />
+            {ui.voiceInvitation.after}
+          </p>
         )}
         chips={inCall ? undefined : ui.chips}
         suggestionsTitle={ui.suggestionsTitle}

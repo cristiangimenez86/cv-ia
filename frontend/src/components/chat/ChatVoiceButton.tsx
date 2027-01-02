@@ -4,23 +4,23 @@ type ChatVoiceButtonProps = {
   onClick: () => void;
   label: string;
   disabled?: boolean;
-  showLabel?: boolean;
+  inlineLabel?: string;
 };
 
-export function ChatVoiceButton({ onClick, label, disabled, showLabel }: ChatVoiceButtonProps) {
+export function ChatVoiceButton({ onClick, label, disabled, inlineLabel }: ChatVoiceButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      title={showLabel ? undefined : label}
-      className={`cv-chat-send inline-flex min-h-10 items-center justify-center disabled:cursor-not-allowed ${
-        showLabel ? "mt-2 gap-2 px-3 py-1.5 text-sm font-semibold" : "w-10"
-      }`}
+      title={inlineLabel ? undefined : label}
+      className={inlineLabel
+        ? "inline-flex min-h-6 items-center gap-1 rounded-sm align-baseline font-semibold text-primary underline underline-offset-2 disabled:opacity-60"
+        : "cv-chat-send inline-flex min-h-10 w-10 items-center justify-center disabled:cursor-not-allowed"}
     >
+      {inlineLabel}
       <AudioLines className="h-4 w-4 shrink-0" aria-hidden />
-      {showLabel && label}
     </button>
   );
 }
