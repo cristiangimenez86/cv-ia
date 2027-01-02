@@ -11,7 +11,6 @@ type ChatPanelStrings = {
   chips: ChatChip[];
   suggestionsTitle: string;
   greeting: string;
-  voiceGreeting: string;
   placeholder: string;
   headerTitle: string;
   closeAria: string;
@@ -20,7 +19,6 @@ type ChatPanelStrings = {
 const STRINGS: Record<Locale, ChatPanelStrings> = {
   es: {
     greeting: "¡Hola! Soy la **versión digital de Cristian**. Pregúntame por mi experiencia y mis proyectos como si estuviéramos en una entrevista.",
-    voiceGreeting: "¡Hola! Soy la **versión digital de Cristian**. Pregúntame por mi experiencia y mis proyectos.\n\n¿Prefieres hablar? Pulsa el botón de ondas para probar el **chat de voz**.",
     suggestionsTitle: "Preguntas sugeridas",
     chips: [
       { label: "¿Qué sistemas de pago has desarrollado?", value: "¿Qué sistemas de pago has desarrollado?" },
@@ -33,7 +31,6 @@ const STRINGS: Record<Locale, ChatPanelStrings> = {
   },
   en: {
     greeting: "Hi! I’m **Cristian’s digital version**. Ask me about my experience and projects just as you would in an interview.",
-    voiceGreeting: "Hi! I’m **Cristian’s digital version**. Ask me about my experience and projects.\n\nPrefer to talk? Tap the waveform button to try **voice chat**.",
     suggestionsTitle: "Suggested questions",
     chips: [
       { label: "What payment systems have you built?", value: "What payment systems have you built?" },

@@ -387,7 +387,8 @@
   .cv-shell { display: block; }
   .cv-sidebar, .cv-topline-controls { display: none; }
   .cv-mobile-bar {
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 10;
     display: flex;
     align-items: center;
@@ -397,6 +398,19 @@
     padding: 9px 19px;
     border-bottom: 1px solid var(--line);
     background: var(--page);
+    transition: transform 220ms ease, visibility 0s;
+  }
+  .cv-mobile-bar[data-scroll-hidden="true"]:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition-delay: 0s, 220ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cv-mobile-bar,
+    .cv-mobile-bar[data-scroll-hidden="true"]:not(:has(:focus-visible)) {
+      transition: none;
+    }
   }
   .cv-mobile-bar .cv-menu-button { width: 38px; height: 38px; }
   .cv-mobile-controls { display: flex; align-items: center; gap: 6px; }
@@ -430,7 +444,7 @@
   .cv-main { scroll-margin-top: 64px; }
   .cv-content { padding: 0 23px calc(90px + env(safe-area-inset-bottom)); }
   .cv-topline { padding-top: 21px; }
-  #experience-ust, #experience-metrocard { scroll-margin-top: 30px; }
+  .cv-section-wrap section, #experience-ust, #experience-metrocard { scroll-margin-top: 80px; }
   .cv-hero { padding: 29px 0 20px; }
 }
 

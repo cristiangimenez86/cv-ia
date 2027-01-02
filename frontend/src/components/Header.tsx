@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { getWhatsAppUrl } from "@/lib/profile";
 
 const COMPACT_SIDEBAR_QUERY = "(max-width: 1024px)";
+const SCROLL_THRESHOLD = 8;
 
 function subscribeToCompactSidebar(update: () => void) {
   const media = window.matchMedia(COMPACT_SIDEBAR_QUERY);
@@ -42,6 +43,29 @@ export function Header({ locale, name, headline, version, email, phone, location
   const [collapsedOverride, setCollapsedOverride] = useState<boolean | null>(null);
   const collapsed = collapsedOverride ?? compactByDefault;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileBarHidden, setMobileBarHidden] = useState(false);
+
+  useEffect(() => {
+    let previousY = Math.max(0, window.scrollY);
+
+    const updateMobileBar = () => {
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const currentY = Math.max(0, Math.min(window.scrollY, maxY));
+      if (currentY <= SCROLL_THRESHOLD) {
+        previousY = currentY;
+        setMobileBarHidden(false);
+        return;
+      }
+
+      const distance = currentY - previousY;
+      if (Math.abs(distance) < SCROLL_THRESHOLD) return;
+      previousY = currentY;
+      setMobileBarHidden(distance > 0);
+    };
+
+    window.addEventListener("scroll", updateMobileBar, { passive: true });
+    return () => window.removeEventListener("scroll", updateMobileBar);
+  }, []);
 
   useEffect(() => {
     const bar = mobileBar.current;
@@ -128,7 +152,7 @@ export function Header({ locale, name, headline, version, email, phone, location
           </button>,
         )}
       </aside>
-      <div className="cv-mobile-bar" ref={mobileBar}>
+      <div className="cv-mobile-bar" data-scroll-hidden={mobileBarHidden} ref={mobileBar}>
         <button type="button" className="cv-menu-button" aria-label={openMenuLabel} title={openMenuLabel}
           aria-controls={menuId} aria-haspopup="dialog" aria-expanded={menuOpen}
           onClick={() => {

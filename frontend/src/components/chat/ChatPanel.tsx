@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { CalendarPlus, MessageCircle, X } from "lucide-react";
 import { ChatMessageList } from "./ChatMessageList";
 import { ChatInput } from "./ChatInput";
+import { ChatVoiceButton } from "./ChatVoiceButton";
 import { useChatMobileVisualViewport } from "./useChatMobileVisualViewport";
 import { getChatPanelStrings } from "./chatStrings";
 import { createMessageId } from "./messageId";
@@ -93,7 +94,7 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
 
   useFocusOnMount(inputRef);
   useFocusAfterReply(inputRef, isLoading || inCall);
-  useGreetingSeed(voice.available ? ui.voiceGreeting : ui.greeting, setMessages);
+  useGreetingSeed(ui.greeting, setMessages);
   useEscapeToClose(onClose);
 
   useLayoutEffect(() => {
@@ -254,6 +255,9 @@ export function ChatPanel({ onClose, onNavigate, locale, contactEmail, messages,
 
       <ChatMessageList
         messages={messages}
+        greetingAction={voice.available && !inCall && (
+          <ChatVoiceButton onClick={voice.open} label={voiceStrings.open} disabled={isLoading} showLabel />
+        )}
         chips={inCall ? undefined : ui.chips}
         suggestionsTitle={ui.suggestionsTitle}
         onChipClick={sendMessage}

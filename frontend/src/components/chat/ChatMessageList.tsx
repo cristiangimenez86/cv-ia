@@ -7,6 +7,7 @@ import type { ChatMessage, ChatChip } from "./types";
 
 type ChatMessageListProps = {
   messages: ChatMessage[];
+  greetingAction?: ReactNode;
   chips?: ChatChip[];
   suggestionsTitle: string;
   onChipClick?: (value: string) => void;
@@ -23,6 +24,7 @@ type ChatMessageListProps = {
  */
 export function ChatMessageList({
   messages,
+  greetingAction,
   chips,
   suggestionsTitle,
   onChipClick,
@@ -90,6 +92,7 @@ export function ChatMessageList({
                 onNavigate={onNavigate}
               />
             )}
+            {greetingOnly && greetingAction}
           </div>
         </div>
       ))}
